@@ -1,11 +1,15 @@
 // Écran Scouting d'un joueur (partie droite) : ses équipes, l'usage de ses Pokémon, ses leads (gen 1-4),
 // et la fiche d'un Pokémon au clic. Les filtres tier / événement (partagés avec la liste des matchs) choisissent quoi analyser.
-// Interface provisoire : sera refaite avec la maquette. Chaque bloc est séparé pour l'export en image (étape 3).
+// Interface provisoire : sera refaite avec la maquette.
+// Teams, Usage et Leads : 15 lignes par page ; l'icône de copie copie en image la page affichée, telle quelle.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Match, Player } from "../lib/types";
 import { ensureTeams, needsTeams } from "./actions";
+import CopyImageButton from "./CopyImageButton";
+import { paginate } from "./data";
 import { LoaderIcon } from "./icons";
+import Pager from "./Pager";
 import PokeIcon from "./PokeIcon";
 import { scoutPlayer, type Count, type Usage } from "./scout";
 import TierEventFilters, { type TierEventProps } from "./TierEventFilters";
@@ -17,6 +21,8 @@ interface Props extends TierEventProps {
 }
 
 const record = (u: { w: number; l: number }) => `${u.w} W – ${u.l} L`;
+
+const SCOUT_PAGE = 15; // lignes par page (et donc par image copiée)
 
 export default function ScoutPanel(props: Props) {
   const { player, list, onBack } = props;
@@ -51,8 +57,46 @@ export default function ScoutPanel(props: Props) {
   );
   const detail = open ? s.details[open] : null;
 
-  const usageTable = (rows: Usage[], label: string) => (
-    <table>
+  // Page de chaque tableau, remise à 1 quand les filtres changent la liste analysée.
+  const [teamPage, setTeamPage] = useState(1);
+  const [usagePage, setUsagePage] = useState(1);
+  const [leadPage, setLeadPage] = useState(1);
+  useEffect(() => {
+    setTeamPage(1);
+    setUsagePage(1);
+    setLeadPage(1);
+  }, [list]);
+  const teams = paginate(s.teams, teamPage, SCOUT_PAGE);
+  const teamsRef = useRef<HTMLDivElement>(null);
+  const usageRef = useRef<HTMLTableElement>(null);
+  const leadsRef = useRef<HTMLTableElement>(null);
+
+  // Tableau d'usage paginé, avec son icône de copie au-dessus (exclue de l'image).
+  const usageTable = (
+    all: Usage[],
+    label: string,
+    page: number,
+    onPage: (n: number) => void,
+    ref: RefObject<HTMLTableElement | null>,
+  ) => {
+    const pg = paginate(all, page, SCOUT_PAGE);
+    return (
+      <div>
+        <div className="table-tools">
+          <CopyImageButton target={ref} />
+        </div>
+        {table(pg.rows, label, ref)}
+        <Pager page={pg.page} pages={pg.pages} onPage={onPage} />
+      </div>
+    );
+  };
+
+  const table = (
+    rows: Usage[],
+    label: string,
+    ref: RefObject<HTMLTableElement | null>,
+  ) => (
+    <table ref={ref}>
       <thead>
         <tr>
           <th>{label}</th>
@@ -126,26 +170,35 @@ export default function ScoutPanel(props: Props) {
 
       <div className="scout">
         {/* Équipes : une ligne par match, du plus récent au plus ancien */}
-        <div className="scout-block">
-          <h2>Teams</h2>
-          {s.teams.map((t) => (
-            <div className="team-row" key={t.roomid}>
-              {t.species.map((sp) => (
-                <PokeIcon species={sp} key={sp} />
-              ))}
-              {/* Membres non révélés (gen 1-4) : « ? » jusqu'à la taille de l'équipe */}
-              {Array.from({ length: t.missing }, (_, i) => (
-                <PokeIcon species="" title="Not revealed" key={`?${i}`} />
-              ))}
-            </div>
-          ))}
-          {!s.teams.length && !progress && <p className="meta">No team yet.</p>}
+        <div>
+          <div className="scout-block" ref={teamsRef}>
+            <h2 className="block-head">
+              Teams
+              {s.teams.length > 0 && <CopyImageButton target={teamsRef} />}
+            </h2>
+            {teams.rows.map((t) => (
+              <div className="team-row" key={t.roomid}>
+                {t.species.map((sp) => (
+                  <PokeIcon species={sp} key={sp} />
+                ))}
+                {/* Membres non révélés (gen 1-4) : « ? » jusqu'à la taille de l'équipe */}
+                {Array.from({ length: t.missing }, (_, i) => (
+                  <PokeIcon species="" title="Not revealed" key={`?${i}`} />
+                ))}
+              </div>
+            ))}
+            {!s.teams.length && !progress && (
+              <p className="meta">No team yet.</p>
+            )}
+          </div>
+          <Pager page={teams.page} pages={teams.pages} onPage={setTeamPage} />
         </div>
 
         <div className="scout-side">
           {/* Usage des Pokémon, puis leads (matchs gen 1-4 seulement) : tableaux seuls, sans carte */}
-          {usageTable(s.usage, "Pokémon")}
-          {s.leads.length > 0 && usageTable(s.leads, "Lead")}
+          {usageTable(s.usage, "Pokémon", usagePage, setUsagePage, usageRef)}
+          {s.leads.length > 0 &&
+            usageTable(s.leads, "Lead", leadPage, setLeadPage, leadsRef)}
         </div>
       </div>
 

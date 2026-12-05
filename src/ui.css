@@ -185,10 +185,17 @@ tbody tr .del:hover { opacity: 1; }
 .poke-icon { display: inline-block; flex: none; image-rendering: pixelated; }
 .mon { display: inline-flex; align-items: center; gap: 4px; }
 .scout { flex: 1; display: grid; grid-template-columns: 280px 1fr; align-items: start; gap: 16px; padding: 0 20px 16px; overflow: auto; min-height: 0; }
-.scout-side { display: flex; flex-direction: column; gap: 16px; }
+/* Usage et Leads côte à côte si la place le permet, sinon l'un sous l'autre ; Usage seul prend toute la largeur */
+.scout-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; gap: 16px; }
+.scout th, .scout td { padding: 6px 8px; }
 .scout-block { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .scout-block h2, .dialog h3 { font-size: var(--fs-label); text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
 .team-row { display: flex; border-bottom: 1px solid var(--line); }
+/* Icône de copie en image (exclue de l'image copiée) */
+.block-head { display: flex; align-items: center; justify-content: space-between; }
+.table-tools { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.copy-img { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; font-size: var(--fs-label); text-transform: none; color: var(--muted); }
+.copy-img svg { width: 14px; height: 14px; }
 .team-row:last-child { border-bottom: 0; }
 tr.clickable { cursor: pointer; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
