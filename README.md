@@ -71,6 +71,10 @@ src/
 public/           icons and theme.js
 ```
 
+## Credits
+
+Pokémon icons come from the [Pokémon Showdown](https://pokemonshowdown.com) teambuilder icon sheet, bundled with the extension (`npm run sprites` refreshes it). Pokémon and its images are © Nintendo, Game Freak and The Pokémon Company; some icons were drawn by community artists.
+
 ## License
 
 [MIT](LICENSE)

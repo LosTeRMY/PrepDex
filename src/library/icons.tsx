@@ -32,6 +32,15 @@ export function PencilIcon() {
   );
 }
 
+// loader-circle (tourne via .loading dans ui.css)
+export function LoaderIcon() {
+  return (
+    <svg {...base}>
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  );
+}
+
 // moon
 export function MoonIcon() {
   return (

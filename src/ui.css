@@ -180,3 +180,20 @@ tbody tr .del:hover { opacity: 1; }
 .row-win { background-image: linear-gradient(to right, var(--win-soft), transparent); }
 .row-loss { background-image: linear-gradient(to right, var(--loss-soft), transparent); }
 .event-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+
+/* Scouting (provisoire, en attente de maquette) */
+.poke-icon { display: inline-block; flex: none; image-rendering: pixelated; }
+.mon { display: inline-flex; align-items: center; gap: 4px; }
+.scout { flex: 1; display: grid; grid-template-columns: 280px 1fr; align-items: start; gap: 16px; padding: 0 20px 16px; overflow: auto; min-height: 0; }
+.scout-side { display: flex; flex-direction: column; gap: 16px; }
+.scout-block { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.scout-block h2, .dialog h3 { font-size: var(--fs-label); text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.team-row { display: flex; border-bottom: 1px solid var(--line); }
+.team-row:last-child { border-bottom: 0; }
+tr.clickable { cursor: pointer; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.counts { list-style: none; margin: 0; padding: 0; }
+.counts li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.loading { display: inline-flex; align-items: center; gap: 4px; }
+.loading svg { width: 14px; height: 14px; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

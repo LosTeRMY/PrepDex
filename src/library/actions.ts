@@ -133,7 +133,7 @@ export async function addReplays(
 // ---------- équipes (scouting) ----------
 // Les nouveaux matchs ont leurs équipes dès l'enregistrement. Pour les autres (enregistrés avant,
 // ou extraits par une ancienne version), on retélécharge le replay à la demande, une seule fois.
-const needsTeams = (m: Match) =>
+export const needsTeams = (m: Match) =>
   m.status === "saved" && (m.teams?.version ?? 0) < TEAMS_VERSION;
 
 // ID du replay d'une fiche : depuis son lien, sinon depuis la room smogtours.

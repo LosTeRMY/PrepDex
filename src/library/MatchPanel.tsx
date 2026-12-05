@@ -6,6 +6,7 @@ import { paginate, recordOf, type MatchSort } from "./data";
 import MatchRow, { type View } from "./MatchRow";
 import Pager from "./Pager";
 import PlayerAccounts from "./PlayerAccounts";
+import TierEventFilters from "./TierEventFilters";
 
 const HEADS: Record<View, string[]> = {
   all: ["Date", "Tier", "Player 1", "Player 2", "Replay"],
@@ -24,6 +25,7 @@ interface Props {
   events: string[]; // événements de la vue (menu « All events »)
   event: string; // événement choisi, "" = aucun
   onEvent: (e: string) => void;
+  onScout: () => void; // ouvre l'écran Scouting (vue joueur)
   page: number;
   onTier: (t: string) => void;
   onSort: (s: MatchSort) => void;
@@ -70,31 +72,12 @@ export default function MatchPanel(props: Props) {
           )}
         </div>
         <div className="filters">
-          <select
-            title="Filter by tier"
-            value={props.tier}
-            onChange={(e) => props.onTier(e.target.value)}>
-            <option value="">All tiers</option>
-            {props.tiers.map((t) => (
-              <option value={t} key={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          {/* Événements : affiché seulement si la vue en contient */}
-          {props.events.length > 0 && (
-            <select
-              title="Filter by event"
-              value={props.event}
-              onChange={(e) => props.onEvent(e.target.value)}>
-              <option value="">All events</option>
-              {props.events.map((ev) => (
-                <option value={ev} key={ev}>
-                  {ev}
-                </option>
-              ))}
-            </select>
+          {view === "player" && (
+            <button type="button" onClick={props.onScout}>
+              Scouting
+            </button>
           )}
+          <TierEventFilters {...props} />
           <select
             title="Sort matches"
             value={props.sort}

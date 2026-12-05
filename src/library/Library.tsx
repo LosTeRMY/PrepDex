@@ -16,6 +16,7 @@ import { useFixedWindowSize } from "./useFixedWindowSize";
 import TopBar from "./TopBar";
 import PlayerList from "./PlayerList";
 import MatchPanel from "./MatchPanel";
+import ScoutPanel from "./ScoutPanel";
 import type { View } from "./MatchRow";
 
 export default function Library() {
@@ -33,6 +34,7 @@ export default function Library() {
   const [tier, setTier] = useState("");
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
+  const [scouting, setScouting] = useState(false); // écran Scouting du joueur affiché
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
   const players = useMemo(
@@ -75,11 +77,13 @@ export default function Library() {
   const selectPlayer = useCallback((id: string | null) => {
     setSelected(id);
     setInTrash(false);
+    setScouting(false);
     setPage(1);
   }, []);
   const openTrash = useCallback(() => {
     setSelected(null);
     setInTrash(true);
+    setScouting(false);
     setPage(1);
   }, []);
   const onDelete = useCallback(
@@ -114,34 +118,55 @@ export default function Library() {
           onSelect={selectPlayer}
           onTrash={openTrash}
         />
-        <MatchPanel
-          view={view}
-          player={player}
-          players={players}
-          list={list}
-          tiers={tiers}
-          tier={tierValue}
-          sort={matchSort}
-          events={events}
-          event={eventValue}
-          onEvent={(e) => {
-            setEvent(e);
-            setPage(1);
-          }}
-          page={page}
-          onTier={(t) => {
-            setTier(t);
-            setPage(1);
-          }}
-          onSort={(s) => {
-            setMatchSort(s);
-            setPage(1);
-          }}
-          onPage={setPage}
-          onSelectPlayer={selectPlayer}
-          onDelete={onDelete}
-          onRestore={onRestore}
-        />
+        {scouting && view === "player" ? (
+          <ScoutPanel
+            player={player!}
+            list={list}
+            onBack={() => setScouting(false)}
+            tiers={tiers}
+            tier={tierValue}
+            onTier={(t) => {
+              setTier(t);
+              setPage(1);
+            }}
+            events={events}
+            event={eventValue}
+            onEvent={(e) => {
+              setEvent(e);
+              setPage(1);
+            }}
+          />
+        ) : (
+          <MatchPanel
+            onScout={() => setScouting(true)}
+            view={view}
+            player={player}
+            players={players}
+            list={list}
+            tiers={tiers}
+            tier={tierValue}
+            sort={matchSort}
+            events={events}
+            event={eventValue}
+            onEvent={(e) => {
+              setEvent(e);
+              setPage(1);
+            }}
+            page={page}
+            onTier={(t) => {
+              setTier(t);
+              setPage(1);
+            }}
+            onSort={(s) => {
+              setMatchSort(s);
+              setPage(1);
+            }}
+            onPage={setPage}
+            onSelectPlayer={selectPlayer}
+            onDelete={onDelete}
+            onRestore={onRestore}
+          />
+        )}
       </main>
       {/* Suggestions des champs « événement » (ajout de replays, crayon d'une ligne) */}
       <datalist id="events-list">
