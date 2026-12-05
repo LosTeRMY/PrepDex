@@ -11,7 +11,12 @@ import {
   putGroup,
   saveMatch,
 } from "../lib/db";
-import { replayIdFromInput, replayIdOf, roomidOfReplay } from "../lib/protocol";
+import {
+  REPLAY_BASE,
+  replayIdFromInput,
+  replayIdOf,
+  roomidOfReplay,
+} from "../lib/protocol";
 import { fetchReplay } from "../lib/replay";
 import { TEAMS_VERSION } from "../lib/team";
 import type { Match, Player, PlayerGroup } from "../lib/types";
@@ -31,14 +36,22 @@ export type AddOutcome =
   | "added" // nouveau match, ou match en corbeille / non récupéré complété
   | "updated" // déjà présent, l'événement lui a été ajouté
   | "present" // déjà présent, rien à changer
-  | "otherEvent" // déjà présent avec un autre événement : on n'y touche pas
+  | "otherEvent" // déjà présent avec un autre événement : on n'y touche pas (déplacement proposé)
   | "invalid" // ligne qui n'est pas un lien de replay
   | "notFound"; // replay introuvable ou erreur réseau
 
 export interface AddReport {
   counts: Record<AddOutcome, number>;
   issues: { line: string; reason: string }[]; // lignes à vérifier
+  event: string | null; // événement demandé (orthographe retenue)
+  otherEvents: { roomid: string; event: string }[]; // replays déjà dans un autre événement
 }
+
+type AddResult = {
+  outcome: AddOutcome;
+  reason?: string;
+  other?: { roomid: string; event: string };
+};
 
 // Nom d'événement saisi -> orthographe déjà utilisée si elle existe (casse ignorée), null si vide.
 async function resolveEvent(text: string): Promise<string | null> {
@@ -54,19 +67,13 @@ async function resolveEvent(text: string): Promise<string | null> {
 
 // Ajoute un replay (tous serveurs). Déjà enregistré : reçoit l'événement s'il n'en a pas.
 // En corbeille il est restauré ; en attente ou non récupéré, complété.
-async function addOne(
-  id: string,
-  event: string | null,
-): Promise<{ outcome: AddOutcome; reason?: string }> {
+async function addOne(id: string, event: string | null): Promise<AddResult> {
   const roomid = roomidOfReplay(id);
   const cur = await getMatch(roomid);
   if (cur?.status === "saved" && !cur.deletedAt) {
     if (!event || cur.event === event) return { outcome: "present" };
     if (cur.event)
-      return {
-        outcome: "otherEvent",
-        reason: `already in event "${cur.event}"`,
-      };
+      return { outcome: "otherEvent", other: { roomid, event: cur.event } };
     await saveMatch(roomid, { event });
     return { outcome: "updated" };
   }
@@ -82,23 +89,27 @@ async function addOne(
   return { outcome: "added" };
 }
 
-// Ajoute les replays collés (un lien par ligne), un par un pour ne pas surcharger le serveur.
+const emptyReport = (): AddReport => ({
+  counts: {
+    added: 0,
+    updated: 0,
+    present: 0,
+    otherEvent: 0,
+    invalid: 0,
+    notFound: 0,
+  },
+  issues: [],
+  event: null,
+  otherEvents: [],
+});
+
+// Ajoute les replays collés (un lien par ligne).
 export async function addReplays(
   text: string,
   eventText: string,
   onProgress: (done: number, total: number) => void,
 ): Promise<AddReport> {
-  const report: AddReport = {
-    counts: {
-      added: 0,
-      updated: 0,
-      present: 0,
-      otherEvent: 0,
-      invalid: 0,
-      notFound: 0,
-    },
-    issues: [],
-  };
+  const report = emptyReport();
   const ids = new Map<string, string>(); // id -> ligne d'origine (doublons retirés)
   for (const line of text.split(/\r?\n/).map((l) => l.trim())) {
     if (!line) continue;
@@ -111,23 +122,55 @@ export async function addReplays(
     }
   }
 
-  const event = await resolveEvent(eventText);
-  let done = 0;
-  for (const [id, line] of ids) {
-    onProgress(done, ids.size);
-    let res: { outcome: AddOutcome; reason?: string };
-    try {
-      res = await addOne(id, event);
-    } catch (e) {
-      res = { outcome: "notFound", reason: (e as Error).message };
-    }
-    report.counts[res.outcome]++;
-    if (res.reason) report.issues.push({ line, reason: res.reason });
-    done++;
-  }
-  onProgress(done, ids.size);
-  await libraryChanged();
+  await addIds(ids, eventText, report, onProgress);
   return report;
+}
+
+// Ajoute les replays d'un topic Smogon (IDs déjà triés par format), avec l'événement donné.
+export async function addThreadReplays(
+  replayIds: string[],
+  eventText: string,
+  onProgress: (done: number, total: number) => void,
+): Promise<AddReport> {
+  const report = emptyReport();
+  const ids = new Map(
+    replayIds.map((id) => [id, `${REPLAY_BASE}/${id}`] as const),
+  );
+  await addIds(ids, eventText, report, onProgress);
+  return report;
+}
+
+const PARALLEL = 8; // replays téléchargés en même temps
+
+// Ajoute les replays (id -> ligne d'origine) par lots de PARALLEL, et complète le bilan.
+async function addIds(
+  ids: Map<string, string>,
+  eventText: string,
+  report: AddReport,
+  onProgress: (done: number, total: number) => void,
+): Promise<void> {
+  const event = await resolveEvent(eventText);
+  report.event = event;
+  const queue = [...ids];
+  let done = 0;
+  onProgress(0, ids.size);
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [id, line] = next;
+      let res: AddResult;
+      try {
+        res = await addOne(id, event);
+      } catch (e) {
+        res = { outcome: "notFound", reason: (e as Error).message };
+      }
+      report.counts[res.outcome]++;
+      if (res.reason) report.issues.push({ line, reason: res.reason });
+      if (res.other) report.otherEvents.push(res.other);
+      onProgress(++done, ids.size);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  await libraryChanged();
 }
 
 // ---------- équipes (scouting) ----------
@@ -172,6 +215,15 @@ export async function ensureAvatars(m: Match): Promise<void> {
   if (!id) return;
   const { avatars } = await fetchReplay(id);
   await saveMatch(m.roomid, { avatars });
+  await libraryChanged();
+}
+
+// Déplace des matchs dans un événement (après confirmation, depuis le bilan d'un ajout).
+export async function moveToEvent(
+  roomids: string[],
+  event: string,
+): Promise<void> {
+  for (const roomid of roomids) await saveMatch(roomid, { event });
   await libraryChanged();
 }
 

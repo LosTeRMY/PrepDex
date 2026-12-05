@@ -1,95 +1,337 @@
-// Fenêtre « Add replay » : un lien par ligne + événement facultatif, progression puis bilan.
-// Interface provisoire : sera refaite avec la maquette.
+// Fenêtre « Add replays », deux façons d'ajouter :
+// - From link : un lien par ligne ;
+// - From thread : l'adresse d'un topic Smogon, dont on lit toutes les pages pour y trouver les replays du tier choisi.
+// Événement facultatif, progression puis bilan. Interface provisoire : sera refaite avec la maquette.
 
 import { useState } from "react";
-import { addReplays, type AddReport } from "./actions";
+import {
+  fetchThreadReplays,
+  formatOfReplayId,
+  SMOGON_BASE,
+  SmogonCheckError,
+  threadUrlFromInput,
+  type ThreadReplays,
+} from "../lib/smogon";
+import {
+  addReplays,
+  addThreadReplays,
+  moveToEvent,
+  type AddReport,
+} from "./actions";
+import { CheckIcon } from "./icons";
+
+type Mode = "link" | "thread";
+const SMOGON_FORUMS = `${SMOGON_BASE}/forums/`;
 
 export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
+  const [mode, setMode] = useState<Mode>("link");
   const [text, setText] = useState("");
+  const [threadText, setThreadText] = useState("");
+  const [tier, setTier] = useState("gen4ou");
+  const [thread, setThread] = useState<ThreadReplays | null>(null);
   const [event, setEvent] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
   const [report, setReport] = useState<AddReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const busy = progress !== null && !report;
+  const [needsCheck, setNeedsCheck] = useState(false);
+  const [moved, setMoved] = useState(0); // replays déplacés dans l'événement demandé, après confirmation
+  const busy = progress !== null;
 
-  async function onAdd() {
+  const threadUrl = threadUrlFromInput(threadText);
+  const wanted = tier.trim().toLowerCase();
+  const threadIds =
+    thread?.replayIds.filter(
+      (id) => !wanted || formatOfReplayId(id) === wanted,
+    ) ?? [];
+
+  function switchMode(m: Mode) {
+    setMode(m);
     setReport(null);
     setError(null);
+  }
+
+  // En cas d'erreur, la fenêtre redevient utilisable (pas de relance auto : une partie a pu être ajoutée).
+  async function run(task: () => Promise<void>) {
+    setReport(null);
+    setMoved(0);
+    setError(null);
+    setNeedsCheck(false);
     setProgress("Starting…");
-    // En cas d'erreur, la fenêtre redevient utilisable (pas de relance auto : une partie a pu être ajoutée).
     try {
-      const r = await addReplays(text, event, (done, total) =>
-        setProgress(`Adding ${Math.min(done + 1, total)}/${total}…`),
-      );
-      setReport(r);
+      await task();
     } catch (e) {
-      setError(`Failed: ${(e as Error).message}`);
+      if (e instanceof SmogonCheckError) setNeedsCheck(true);
+      else setError(`Failed: ${(e as Error).message}`);
     } finally {
       setProgress(null);
     }
   }
 
+  const onProgress = (done: number, total: number) =>
+    setProgress(`Adding ${done}/${total}…`);
+
+  // Lit le topic : titre, pages, replays.
+  const onFind = () =>
+    run(async () => {
+      setThread(null);
+      const t = await fetchThreadReplays(threadUrl!, (page, pages) =>
+        setProgress(`Reading page ${page}/${pages}…`),
+      );
+      setThread(t);
+    });
+
+  const onAdd = () =>
+    run(async () =>
+      setReport(
+        mode === "link"
+          ? await addReplays(text, event, onProgress)
+          : await addThreadReplays(threadIds, event, onProgress),
+      ),
+    );
+
+  // Bilan : le nombre d'ajouts en gros, le reste en détails.
   const c = report?.counts;
-  const summary =
+  const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+  const changed = c ? c.added + c.updated + moved : 0;
+  // Événements actuels des replays déjà rangés ailleurs : « DPP WCUP 2026 », ou « A, B and 3 others »
+  const otherList = [...new Set(report?.otherEvents.map((o) => o.event))];
+  const otherNames =
+    otherList.length > 2
+      ? `${otherList.slice(0, 2).join(", ")} and ${otherList.length - 2} other${otherList.length > 3 ? "s" : ""}`
+      : otherList.join(", ");
+  // Déplacement confirmé : les replays rejoignent l'événement demandé.
+  const onMove = () =>
+    run(async () => {
+      const r = report!;
+      setProgress("Moving…");
+      await moveToEvent(
+        r.otherEvents.map((o) => o.roomid),
+        r.event!,
+      );
+      setReport(r);
+      setMoved(r.otherEvents.length);
+    });
+  const total = c ? Object.values(c).reduce((a, b) => a + b, 0) : 0;
+  const headline = !c
+    ? ""
+    : changed
+      ? [
+          c.added && `${plural(c.added, "replay")} added`,
+          c.updated && `${plural(c.updated, "replay")} given the event`,
+          moved && `${plural(moved, "replay")} moved to ${report!.event}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : total === 0
+        ? "No replay link found"
+        : c.present === total
+          ? `Nothing new: ${total === 1 ? "this replay was" : `all ${total} replays were`} already in your library`
+          : "Nothing added";
+  const details =
     c &&
     [
-      [c.added, "added"],
-      [c.updated, "updated with the event"],
-      [c.present, "already in library"],
-      [c.otherEvent, "already in another event"],
-      [c.invalid, "invalid"],
-      [c.notFound, "not found"],
+      changed > 0 || c.present !== total
+        ? c.present && `${c.present} already in library`
+        : 0,
+      !moved &&
+        c.otherEvent &&
+        `${c.otherEvent} already in another event (${otherNames})`,
+      c.invalid && `${c.invalid} invalid`,
+      c.notFound && `${c.notFound} not found`,
     ]
-      .filter(([n]) => n)
-      .map(([n, label]) => `${n} ${label}`)
+      .filter(Boolean)
       .join(" · ");
+
+  // Replays ignorés car d'un autre format, comptés par format : « 1 gen4uu, 2 gen3ou ».
+  const ignored = new Map<string, number>();
+  for (const id of thread?.replayIds ?? []) {
+    const f = formatOfReplayId(id);
+    if (wanted && f !== wanted) ignored.set(f, (ignored.get(f) ?? 0) + 1);
+  }
+  const others = [...ignored.values()].reduce((a, b) => a + b, 0);
+  const ignoredText = [...ignored]
+    .map(([f, n]) => `${n} ${f || "unknown format"}`)
+    .join(", ");
+  const canAdd =
+    mode === "link" ? !!text.trim() : !!thread && threadIds.length > 0;
 
   return (
     <div className="overlay" onClick={busy ? undefined : onClose}>
       <div className="dialog" onClick={(e) => e.stopPropagation()}>
         <h2>Add replays</h2>
-        <input
-          list="events-list"
-          placeholder="Event (optional), e.g. DPP WCUP 2026"
-          value={event}
-          onChange={(e) => setEvent(e.target.value)}
-          disabled={busy}
-        />
-        <textarea
-          rows={10}
-          placeholder="One replay link per line"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          disabled={busy}
-          autoFocus
-        />
+        <div className="mode-tabs">
+          <button
+            type="button"
+            className={mode === "link" ? "active" : ""}
+            onClick={() => switchMode("link")}
+            disabled={busy}>
+            From link
+          </button>
+          <button
+            type="button"
+            className={mode === "thread" ? "active" : ""}
+            onClick={() => switchMode("thread")}
+            disabled={busy}>
+            From thread
+          </button>
+        </div>
+
+        {mode === "thread" && (
+          <>
+            <div className="thread-row">
+              <input
+                className="thread-url"
+                placeholder="Smogon thread link"
+                value={threadText}
+                onChange={(e) => {
+                  setThreadText(e.target.value);
+                  setThread(null);
+                  setReport(null);
+                }}
+                disabled={busy}
+                autoFocus
+              />
+              <input
+                className="thread-tier"
+                placeholder="Tier (all)"
+                title="Only replays of this format, e.g. gen4ou. Empty: all formats."
+                value={tier}
+                onChange={(e) => setTier(e.target.value)}
+                disabled={busy}
+              />
+              <button
+                type="button"
+                onClick={onFind}
+                disabled={busy || !threadUrl}>
+                Find replays
+              </button>
+            </div>
+            {threadText.trim() && !threadUrl && (
+              <p className="meta">Not a Smogon thread link.</p>
+            )}
+            {/* Résultat de la lecture du topic : nombre bien visible, puis titre et détails */}
+            {thread && (
+              <div
+                className={`thread-result${threadIds.length ? "" : " none"}`}>
+                <p className="thread-count">
+                  {threadIds.length > 0 && <CheckIcon />}
+                  {threadIds.length
+                    ? `${threadIds.length} ${wanted ? `${wanted} ` : ""}replay${threadIds.length > 1 ? "s" : ""} found`
+                    : `No ${wanted ? `${wanted} ` : ""}replay found`}
+                </p>
+                {thread.title && <p className="thread-title">{thread.title}</p>}
+                <p className="meta">
+                  {thread.pages} page{thread.pages > 1 ? "s" : ""} read
+                  {others > 0 &&
+                    ` · ignored (other format${ignored.size > 1 ? "s" : ""}): ${ignoredText}`}
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
+        {mode === "link" && (
+          <textarea
+            rows={10}
+            placeholder="One replay link per line"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setReport(null);
+            }}
+            disabled={busy}
+            autoFocus
+          />
+        )}
+
+        {/* Nom d'événement, choisi par l'utilisateur (vide par défaut ; le titre du topic est souvent long).
+            From thread : affiché une fois les replays trouvés, juste avant « Add ». */}
+        {(mode === "link" || thread) && (
+          <label className="field">
+            <span className="field-label">Save as event (optional)</span>
+            <input
+              list="events-list"
+              placeholder="e.g. DPP WCUP 2026"
+              value={event}
+              onChange={(e) => setEvent(e.target.value)}
+              disabled={busy}
+            />
+            <span className="meta">
+              Name these replays will get in your library, e.g. DPP WCUP 2026.
+            </span>
+          </label>
+        )}
+
         {progress && <p className="meta">{progress}</p>}
+        {needsCheck && (
+          <p>
+            Smogon wants to check your browser.{" "}
+            <a
+              className="link"
+              href={SMOGON_FORUMS}
+              target="_blank"
+              rel="noopener">
+              Open Smogon ↗
+            </a>
+            , wait for the forum to show, then click Find replays again.
+          </p>
+        )}
         {error && <p>{error}</p>}
+        {/* Bilan de l'ajout, dans le même encadré que le résultat d'un topic */}
         {report && (
-          <div className="report">
-            <p>{summary || "No replay link found."}</p>
+          <div className={`thread-result${changed ? "" : " neutral"}`}>
+            <p className="thread-count">
+              {changed > 0 && <CheckIcon />}
+              {headline}
+            </p>
+            {details && <p className="meta">{details}</p>}
+            {/* Replays déjà dans un autre événement : déplacés seulement sur confirmation */}
+            {!moved && report.event && report.otherEvents.length > 0 && (
+              <div>
+                <button type="button" onClick={onMove} disabled={busy}>
+                  Move {report.otherEvents.length > 1 ? "them" : "it"} to{" "}
+                  {report.event}
+                </button>
+              </div>
+            )}
             {report.issues.length > 0 && (
-              <ul>
-                {report.issues.map((it, i) => (
-                  <li key={i} className="meta">
-                    {it.line} — {it.reason}
-                  </li>
-                ))}
-              </ul>
+              <details className="report">
+                <summary className="meta">
+                  Show the replays to check ({report.issues.length})
+                </summary>
+                <ul>
+                  {report.issues.map((it, i) => (
+                    <li key={i} className="meta">
+                      {it.line} — {it.reason}
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
           </div>
         )}
         <div className="dialog-actions">
-          <button type="button" onClick={onClose} disabled={busy}>
-            Close
-          </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={onAdd}
-            disabled={busy || !text.trim()}>
-            Add
-          </button>
+          {report ? (
+            // Ajout terminé : un seul bouton, pour fermer
+            <button type="button" className="primary" onClick={onClose}>
+              Done
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={onClose} disabled={busy}>
+                Close
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={onAdd}
+                disabled={busy || !canAdd}>
+                {mode === "thread" && thread
+                  ? `Add ${plural(threadIds.length, "replay")}`
+                  : "Add"}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

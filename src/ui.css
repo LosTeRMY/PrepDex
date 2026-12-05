@@ -156,6 +156,21 @@ tbody tr .del:hover { opacity: 1; }
 .dialog textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
 .dialog .report ul { margin: 6px 0 0; padding-left: 18px; word-break: break-all; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.mode-tabs { display: flex; gap: 6px; }
+.mode-tabs .active { background: var(--accent-soft); border-color: var(--accent); }
+.thread-row { display: flex; gap: 6px; }
+.thread-url { flex: 1; min-width: 0; }
+.thread-tier { width: 90px; }
+/* Résultat de la lecture d'un topic */
+.thread-result { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.thread-result.none { background: var(--loss-soft); border-color: var(--loss); }
+.thread-result.neutral { background: var(--bg); border-color: var(--line); }
+.thread-result .report summary { cursor: pointer; }
+.thread-count { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--text); }
+.thread-count svg { width: 16px; height: 16px; color: var(--accent); }
+.thread-title { color: var(--text); }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
 .tag { height: auto; font-size: var(--fs-label); padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); text-decoration: none; border: 0; }
 .tag.live { background: var(--live-soft); color: var(--live); }
 .tag.missing { background: var(--loss-soft); color: var(--loss); cursor: pointer; }

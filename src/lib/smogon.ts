@@ -1,0 +1,116 @@
+// Lecture d'un topic du forum Smogon : titre, nombre de pages et liens de replay postés dedans.
+// Les pages se lisent sans compte (on envoie quand même les cookies du navigateur, au cas où).
+
+import { replayIdFromInput } from "./protocol";
+
+export const SMOGON_BASE = "https://www.smogon.com";
+
+// Adresse collée -> adresse de base du topic ("…/forums/threads/<nom>.<numéro>/"), ou null.
+// Une page ("page-3") ou un message ("#post-…") précis donne quand même le topic entier.
+export function threadUrlFromInput(text: string): string | null {
+  const m =
+    /^(?:https?:\/\/)?(?:www\.)?smogon\.com\/forums\/threads\/([^/?#\s]+)/i.exec(
+      text.trim(),
+    );
+  return m ? `${SMOGON_BASE}/forums/threads/${m[1]}/` : null;
+}
+
+const decode = (s: string) =>
+  s
+    .replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+
+export interface ThreadPage {
+  title: string;
+  lastPage: number;
+  replayIds: string[]; // dans l'ordre d'apparition, sans doublons
+}
+
+// Analyse le HTML d'une page de topic.
+export function parseThreadPage(html: string, threadUrl: string): ThreadPage {
+  const h1 =
+    /<h1[^>]*class="[^"]*p-title-value[^"]*"[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
+  const title = h1
+    ? decode(
+        h1[1]
+          // Étiquette de la section (« Tournaments »…) : pas dans le titre
+          .replace(/<span[^>]*class="label[^"]*"[^>]*>[\s\S]*?<\/span>/gi, " ")
+          .replace(/<[^>]*>/g, " "),
+      )
+        .replace(/\s+/g, " ")
+        .trim()
+    : "";
+
+  // Dernière page : le plus grand « page-N » des liens vers ce topic (barre de pages).
+  const path = new URL(threadUrl).pathname.replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&",
+  );
+  let lastPage = 1;
+  for (const m of html.matchAll(new RegExp(`${path}page-(\\d+)`, "g")))
+    lastPage = Math.max(lastPage, Number(m[1]));
+
+  const ids = new Set<string>();
+  for (const m of html.matchAll(
+    /replay\.pokemonshowdown\.com\/([a-z0-9]+-[a-z0-9-]+)/gi,
+  )) {
+    const id = replayIdFromInput(m[1]);
+    // Un vrai replay finit par son numéro (exemples du type « smogtours-gen4ou-xxxxxx » ignorés)
+    if (id && REPLAY_ID.test(id)) ids.add(id);
+  }
+  return { title, lastPage, replayIds: [...ids] };
+}
+
+// ID de replay : [serveur-]format-numéro, plus un suffixe « …pw » pour les replays privés.
+const REPLAY_ID = /^(?:[a-z0-9]+-)?([a-z0-9]+)-\d+(?:-[a-z0-9]+pw)?$/;
+
+// Format d'un replay depuis son ID, quel que soit le serveur :
+// "smogtours-gen4ou-123" et "gen4ou-123-abcpw" -> "gen4ou" ; "" si l'ID n'a pas cette forme.
+export function formatOfReplayId(id: string): string {
+  return REPLAY_ID.exec(id)?.[1] ?? "";
+}
+
+export interface ThreadReplays {
+  title: string;
+  pages: number;
+  replayIds: string[];
+}
+
+// Smogon affiche parfois « Checking your browser… » au lieu de la page : la vérification se fait
+// dans un vrai onglet (cookie valable 7 jours), on ne la contourne pas.
+export class SmogonCheckError extends Error {
+  constructor() {
+    super("Smogon wants to check your browser");
+  }
+}
+
+async function fetchPage(url: string): Promise<string> {
+  const r = await fetch(url, { credentials: "include" });
+  if (!r.ok) throw new Error(`Smogon answered ${r.status}`);
+  const html = await r.text();
+  if (html.includes("forum_gate=")) throw new SmogonCheckError();
+  return html;
+}
+
+// Lit toutes les pages du topic, une par une, et renvoie ses replays (tous formats, sans doublons).
+export async function fetchThreadReplays(
+  threadUrl: string,
+  onProgress: (page: number, pages: number) => void = () => {},
+): Promise<ThreadReplays> {
+  onProgress(1, 1);
+  const first = parseThreadPage(await fetchPage(threadUrl), threadUrl);
+  const ids = new Set(first.replayIds);
+  for (let p = 2; p <= first.lastPage; p++) {
+    onProgress(p, first.lastPage);
+    const page = parseThreadPage(
+      await fetchPage(`${threadUrl}page-${p}`),
+      threadUrl,
+    );
+    page.replayIds.forEach((id) => ids.add(id));
+  }
+  return { title: first.title, pages: first.lastPage, replayIds: [...ids] };
+}
