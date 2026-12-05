@@ -1,0 +1,318 @@
+|gametype|singles
+|player|p1|Alice|youngn|1237
+|player|p2|Bob|twins-gen4dp|1307
+|gen|3
+|tier|[Gen 3] OU
+|rule|HP Percentage Mod: HP is shown in percentages
+|rule|Beat Up Nicknames Mod: Beat Up will not reveal any party members
+|rule|Endless Battle Clause: Forcing endless battles is banned
+|rule|Sleep Clause Mod: Limit one foe put to sleep
+|rule|Switch Priority Clause Mod: Faster Pokemon switch first
+|rule|Species Clause: Limit one of each Pokemon
+|rule|OHKO Clause: OHKO moves are banned
+|rule|Evasion Items Clause: Evasion items are banned
+|rule|Evasion Moves Clause: Evasion moves are banned
+|rule|One Boost Passer Clause: Limit one Baton Passer that has a way to boost its stats
+|rule|Freeze Clause Mod: Limit one foe frozen
+|rule|Baton Pass Stat Clause: No Baton Passer may have a way to boost its Speed
+|
+|teamsize|p1|6
+|teamsize|p2|6
+|start
+|switch|p1a: Skarmory|Skarmory, F|100/100
+|switch|p2a: Skarmory|Skarmory, F|100/100
+|turn|1
+|
+|move|p2a: Skarmory|Spikes|p1a: Skarmory
+|-sidestart|p1: Alice|Spikes
+|move|p1a: Skarmory|Spikes|p2a: Skarmory
+|-sidestart|p2: Bob|Spikes
+|
+|upkeep
+|turn|2
+|
+|move|p2a: Skarmory|Spikes|p1a: Skarmory
+|-sidestart|p1: Alice|Spikes
+|move|p1a: Skarmory|Spikes|p2a: Skarmory
+|-sidestart|p2: Bob|Spikes
+|
+|upkeep
+|turn|3
+|
+|switch|p2a: Claydol|Claydol|100/100
+|move|p1a: Skarmory|Spikes|p2a: Claydol
+|-sidestart|p2: Bob|Spikes
+|
+|upkeep
+|turn|4
+|
+|move|p1a: Skarmory|Toxic|p2a: Claydol
+|-status|p2a: Claydol|tox
+|move|p2a: Claydol|Rapid Spin|p1a: Skarmory
+|-resisted|p1a: Skarmory
+|-damage|p1a: Skarmory|99/100
+|-sideend|p2: Bob|Spikes|[from] move: Rapid Spin|[of] p2a: Claydol
+|
+|-heal|p1a: Skarmory|100/100|[from] item: Leftovers
+|-damage|p2a: Claydol|94/100 tox|[from] psn
+|upkeep
+|turn|5
+|
+|switch|p2a: Dusclops|Dusclops, M|100/100
+|move|p1a: Skarmory|Spikes|p2a: Dusclops
+|-sidestart|p2: Bob|Spikes
+|
+|upkeep
+|turn|6
+|
+|move|p1a: Skarmory|Protect|p1a: Skarmory
+|-singleturn|p1a: Skarmory|Protect
+|move|p2a: Dusclops|Will-O-Wisp|p1a: Skarmory
+|-activate|p1a: Skarmory|Protect
+|
+|upkeep
+|turn|7
+|
+|move|p1a: Skarmory|Toxic|p2a: Dusclops
+|-status|p2a: Dusclops|tox
+|move|p2a: Dusclops|Will-O-Wisp|p1a: Skarmory|[miss]
+|-miss|p2a: Dusclops|p1a: Skarmory
+|
+|-damage|p2a: Dusclops|95/100 tox|[from] psn
+|upkeep
+|turn|8
+|
+|move|p1a: Skarmory|Protect|p1a: Skarmory
+|-singleturn|p1a: Skarmory|Protect
+|move|p2a: Dusclops|Will-O-Wisp|p1a: Skarmory
+|-activate|p1a: Skarmory|Protect
+|
+|-heal|p2a: Dusclops|100/100 tox|[from] item: Leftovers
+|-damage|p2a: Dusclops|89/100 tox|[from] psn
+|upkeep
+|turn|9
+|
+|switch|p1a: Gengar|Gengar, F|100/100
+|move|p2a: Dusclops|Will-O-Wisp|p1a: Gengar|[miss]
+|-miss|p2a: Dusclops|p1a: Gengar
+|
+|-heal|p2a: Dusclops|95/100 tox|[from] item: Leftovers
+|-damage|p2a: Dusclops|77/100 tox|[from] psn
+|upkeep
+|turn|10
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|52/100 tox
+|move|p2a: Dusclops|Mean Look|p1a: Gengar
+|-activate|p1a: Gengar|trapped
+|
+|-heal|p2a: Dusclops|58/100 tox|[from] item: Leftovers
+|-damage|p2a: Dusclops|34/100 tox|[from] psn
+|upkeep
+|turn|11
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|8/100 tox
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|upkeep
+|turn|12
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|79/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|85/100 slp|[from] item: Leftovers
+|upkeep
+|turn|13
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|62/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|68/100 slp|[from] item: Leftovers
+|upkeep
+|turn|14
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|45/100 slp
+|-curestatus|p2a: Dusclops|slp|[msg]
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|upkeep
+|turn|15
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|75/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|81/100 slp|[from] item: Leftovers
+|upkeep
+|turn|16
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|57/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|63/100 slp|[from] item: Leftovers
+|upkeep
+|turn|17
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|39/100 slp
+|-curestatus|p2a: Dusclops|slp|[msg]
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|upkeep
+|turn|18
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|78/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|84/100 slp|[from] item: Leftovers
+|upkeep
+|turn|19
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|62/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|68/100 slp|[from] item: Leftovers
+|upkeep
+|turn|20
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|44/100 slp
+|-curestatus|p2a: Dusclops|slp|[msg]
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|upkeep
+|turn|21
+|
+|move|p1a: Gengar|Thunderbolt|p2a: Dusclops
+|-damage|p2a: Dusclops|77/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|83/100 slp|[from] item: Leftovers
+|upkeep
+|turn|22
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|62/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|68/100 slp|[from] item: Leftovers
+|upkeep
+|turn|23
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|50/100 slp
+|-curestatus|p2a: Dusclops|slp|[msg]
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|upkeep
+|turn|24
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|82/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|88/100 slp|[from] item: Leftovers
+|upkeep
+|turn|25
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|68/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p2a: Dusclops|74/100 slp|[from] item: Leftovers
+|upkeep
+|turn|26
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|56/100 slp
+|-curestatus|p2a: Dusclops|slp|[msg]
+|move|p2a: Dusclops|Will-O-Wisp|p1a: Gengar
+|-status|p1a: Gengar|brn
+|
+|-damage|p1a: Gengar|88/100 brn|[from] brn
+|-heal|p2a: Dusclops|62/100|[from] item: Leftovers
+|upkeep
+|turn|27
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|44/100
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|-heal|p1a: Gengar|94/100 brn|[from] item: Leftovers
+|-damage|p1a: Gengar|82/100 brn|[from] brn
+|upkeep
+|turn|28
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|80/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p1a: Gengar|88/100 brn|[from] item: Leftovers
+|-damage|p1a: Gengar|76/100 brn|[from] brn
+|-heal|p2a: Dusclops|86/100 slp|[from] item: Leftovers
+|upkeep
+|turn|29
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|67/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p1a: Gengar|82/100 brn|[from] item: Leftovers
+|-damage|p1a: Gengar|69/100 brn|[from] brn
+|-heal|p2a: Dusclops|73/100 slp|[from] item: Leftovers
+|upkeep
+|turn|30
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|54/100 slp
+|-curestatus|p2a: Dusclops|slp|[msg]
+|move|p2a: Dusclops|Rest|p2a: Dusclops
+|-status|p2a: Dusclops|slp|[from] move: Rest
+|-heal|p2a: Dusclops|100/100 slp|[silent]
+|
+|-heal|p1a: Gengar|75/100 brn|[from] item: Leftovers
+|-damage|p1a: Gengar|63/100 brn|[from] brn
+|upkeep
+|turn|31
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|83/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p1a: Gengar|69/100 brn|[from] item: Leftovers
+|-damage|p1a: Gengar|57/100 brn|[from] brn
+|-heal|p2a: Dusclops|89/100 slp|[from] item: Leftovers
+|upkeep
+|turn|32
+|
+|move|p1a: Gengar|Ice Punch|p2a: Dusclops
+|-damage|p2a: Dusclops|68/100 slp
+|cant|p2a: Dusclops|slp
+|
+|-heal|p1a: Gengar|63/100 brn|[from] item: Leftovers
+|-damage|p1a: Gengar|51/100 brn|[from] brn
+|-heal|p2a: Dusclops|74/100 slp|[from] item: Leftovers
+|upkeep
+|turn|33
+|-message|Alice lost due to inactivity.
+|
+|win|Bob

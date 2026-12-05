@@ -11,8 +11,9 @@ import {
   putGroup,
   saveMatch,
 } from "../lib/db";
-import { replayIdFromInput, roomidOfReplay } from "../lib/protocol";
+import { replayIdFromInput, replayIdOf, roomidOfReplay } from "../lib/protocol";
 import { fetchReplay } from "../lib/replay";
+import { TEAMS_VERSION } from "../lib/team";
 import type { Match, Player, PlayerGroup } from "../lib/types";
 import { eventsOf } from "./data";
 
@@ -127,6 +128,41 @@ export async function addReplays(
   onProgress(done, ids.size);
   await libraryChanged();
   return report;
+}
+
+// ---------- équipes (scouting) ----------
+// Les nouveaux matchs ont leurs équipes dès l'enregistrement. Pour les autres (enregistrés avant,
+// ou extraits par une ancienne version), on retélécharge le replay à la demande, une seule fois.
+const needsTeams = (m: Match) =>
+  m.status === "saved" && (m.teams?.version ?? 0) < TEAMS_VERSION;
+
+// ID du replay d'une fiche : depuis son lien, sinon depuis la room smogtours.
+const replayIdOfMatch = (m: Match) =>
+  m.replayUrl?.split("/").pop() ||
+  (m.roomid.startsWith("battle-") ? replayIdOf(m.roomid) : null);
+
+// Complète les équipes des matchs donnés, un par un (pour ménager le serveur des replays).
+// Renvoie le nombre de matchs dont le replay n'a pas pu être relu.
+export async function ensureTeams(
+  list: Match[],
+  onProgress: (done: number, total: number) => void = () => {},
+): Promise<{ failed: number }> {
+  const todo = list.filter(needsTeams);
+  let failed = 0;
+  for (const [i, m] of todo.entries()) {
+    onProgress(i, todo.length);
+    const id = replayIdOfMatch(m);
+    try {
+      if (!id) throw new Error("no replay id");
+      const { teams } = await fetchReplay(id);
+      await saveMatch(m.roomid, { teams }); // seules les équipes changent
+    } catch {
+      failed++;
+    }
+  }
+  onProgress(todo.length, todo.length);
+  if (todo.length) await libraryChanged();
+  return { failed };
 }
 
 // Change l'événement d'un match ("" le retire).

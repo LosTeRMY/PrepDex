@@ -24,6 +24,7 @@ describe("fetchReplay", () => {
       format: "gen4ou",
       status: "saved",
       replayUrl: "https://replay.pokemonshowdown.com/smogtours-gen4ou-1",
+      teams: { p1: { leads: [], pokemon: [] } }, // extraites du log (détail : team.test.ts)
     });
   });
 

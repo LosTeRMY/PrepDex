@@ -1,0 +1,245 @@
+|gametype|doubles
+|player|p1|Alice|n|
+|player|p2|Bob|byron|
+|gen|9
+|tier|[Gen 9] Doubles OU
+|rule|HP Percentage Mod: HP is shown in percentages
+|rule|Endless Battle Clause: Forcing endless battles is banned
+|rule|Species Clause: Limit one of each Pokemon
+|rule|OHKO Clause: OHKO moves are banned
+|rule|Evasion Moves Clause: Evasion moves are banned
+|rule|Gravity Sleep Clause: The combination of sleep-inducing moves with imperfect accuracy and Gravity or Gigantamax Orbeetle are banned
+|rule|Evasion Abilities Clause: Evasion abilities are banned
+|clearpoke
+|poke|p1|Gholdengo|
+|poke|p1|Chi-Yu|
+|poke|p1|Grimmsnarl, M|
+|poke|p1|Perrserker, M|
+|poke|p1|Kingambit, M|
+|poke|p1|Iron Valiant|
+|poke|p2|Meowscarada, M|
+|poke|p2|Gholdengo|
+|poke|p2|Overqwil, F|
+|poke|p2|Primarina, F|
+|poke|p2|Slowking-Galar, M|
+|poke|p2|Iron Treads|
+|teampreview
+|
+|teamsize|p1|6
+|teamsize|p2|6
+|start
+|switch|p1a: The Fiend|Grimmsnarl, M|100/100
+|switch|p1b: TheFunkyLittleFish|Chi-Yu|100/100
+|switch|p2a: Rose|Overqwil, F|100/100
+|switch|p2b: Klaymen|Gholdengo|100/100
+|-ability|p1b: TheFunkyLittleFish|Beads of Ruin
+|-ability|p2a: Rose|Intimidate|boost
+|-unboost|p1a: The Fiend|atk|1
+|-unboost|p1b: TheFunkyLittleFish|atk|1
+|turn|1
+|
+|switch|p2b: Popliacci|Primarina, F|100/100
+|move|p1a: The Fiend|Light Screen|p1a: The Fiend
+|-sidestart|p1: Alice|move: Light Screen
+|move|p1b: TheFunkyLittleFish|Heat Wave|p2a: Rose|[spread] p2a,p2b
+|-resisted|p2b: Popliacci
+|-damage|p2a: Rose|0 fnt
+|-damage|p2b: Popliacci|68/100
+|faint|p2a: Rose
+|
+|upkeep
+|
+|switch|p2a: Gatistrello|Meowscarada, M|100/100
+|turn|2
+|
+|move|p1a: The Fiend|Reflect|p1a: The Fiend
+|-sidestart|p1: Alice|Reflect
+|move|p2a: Gatistrello|Knock Off|p1b: TheFunkyLittleFish
+|-start|p2a: Gatistrello|typechange|Dark|[from] ability: Protean
+|-resisted|p1b: TheFunkyLittleFish
+|-damage|p1b: TheFunkyLittleFish|76/100
+|-enditem|p1b: TheFunkyLittleFish|Choice Specs|[from] move: Knock Off|[of] p2a: Gatistrello
+|move|p1b: TheFunkyLittleFish|Heat Wave|p2b: Popliacci|[spread] p2b
+|-miss|p1b: TheFunkyLittleFish|p2a: Gatistrello
+|-resisted|p2b: Popliacci
+|-damage|p2b: Popliacci|46/100
+|move|p2b: Popliacci|Hyper Voice|p1a: The Fiend|[spread] p1a,p1b
+|-supereffective|p1b: TheFunkyLittleFish
+|-damage|p1a: The Fiend|66/100
+|-damage|p1b: TheFunkyLittleFish|20/100
+|-enditem|p2b: Popliacci|Throat Spray
+|-boost|p2b: Popliacci|spa|1|[from] item: Throat Spray
+|
+|upkeep
+|turn|3
+|
+|move|p2a: Gatistrello|U-turn|p1b: TheFunkyLittleFish
+|-damage|p1b: TheFunkyLittleFish|0 fnt
+|faint|p1b: TheFunkyLittleFish
+|
+|switch|p2a: Rupert Pupkin|Slowking-Galar, M|100/100|[from] U-turn
+|move|p2b: Popliacci|Draining Kiss|p1a: The Fiend
+|-supereffective|p1a: The Fiend
+|-damage|p1a: The Fiend|4/100
+|-heal|p2b: Popliacci|97/100|[from] drain|[of] p1a: The Fiend
+|move|p1a: The Fiend|Spirit Break|p2a: Rupert Pupkin
+|-resisted|p2a: Rupert Pupkin
+|-damage|p2a: Rupert Pupkin|90/100
+|-unboost|p2a: Rupert Pupkin|spa|1
+|
+|upkeep
+|
+|switch|p1b: Gilmore|Gholdengo|100/100
+|turn|4
+|
+|-terastallize|p2b: Popliacci|Water
+|move|p1a: The Fiend|Parting Shot|p2b: Popliacci
+|-unboost|p2b: Popliacci|atk|1
+|-unboost|p2b: Popliacci|spa|1
+|
+|switch|p1a: Lightning|Iron Valiant, shiny|100/100|[from] Parting Shot
+|-enditem|p1a: Lightning|Booster Energy
+|-activate|p1a: Lightning|ability: Quark Drive|[fromitem]
+|-start|p1a: Lightning|quarkdrivespe
+|move|p1b: Gilmore|Nasty Plot|p1b: Gilmore
+|-boost|p1b: Gilmore|spa|2
+|move|p2b: Popliacci|Hyper Voice|p1b: Gilmore|[spread] p1a,p1b
+|-damage|p1a: Lightning|34/100
+|-damage|p1b: Gilmore|63/100
+|move|p2a: Rupert Pupkin|Flamethrower|p1b: Gilmore
+|-supereffective|p1b: Gilmore
+|-damage|p1b: Gilmore|28/100
+|
+|upkeep
+|turn|5
+|
+|move|p1a: Lightning|Knock Off|p2a: Rupert Pupkin
+|-supereffective|p2a: Rupert Pupkin
+|-damage|p2a: Rupert Pupkin|26/100
+|-enditem|p2a: Rupert Pupkin|Heavy-Duty Boots|[from] move: Knock Off|[of] p1a: Lightning
+|move|p1b: Gilmore|Make It Rain|p2b: Popliacci|[spread] p2a,p2b
+|-resisted|p2b: Popliacci
+|-damage|p2a: Rupert Pupkin|0 fnt
+|-damage|p2b: Popliacci|57/100
+|-unboost|p1b: Gilmore|spa|1
+|faint|p2a: Rupert Pupkin
+|move|p2b: Popliacci|Hyper Voice|p1b: Gilmore|[spread] p1a,p1b
+|-damage|p1a: Lightning|0 fnt
+|-damage|p1b: Gilmore|0 fnt
+|faint|p1a: Lightning
+|-end|p1a: Lightning|Quark Drive|[silent]
+|faint|p1b: Gilmore
+|
+|upkeep
+|
+|switch|p1a: Perrsival|Perrserker, M|100/100
+|switch|p1b: The Fiend|Grimmsnarl, M|4/100
+|switch|p2a: Klaymen|Gholdengo|100/100
+|turn|6
+|
+|move|p1a: Perrsival|Fake Out|p2b: Popliacci
+|-crit|p2b: Popliacci
+|-damage|p2b: Popliacci|40/100
+|move|p1b: The Fiend|Parting Shot|p2a: Klaymen
+|-immune|p2a: Klaymen|[from] ability: Good as Gold
+|move|p2a: Klaymen|Thunder Wave|p1a: Perrsival
+|-status|p1a: Perrsival|par
+|cant|p2b: Popliacci|flinch
+|
+|upkeep
+|turn|7
+|
+|move|p1a: Perrsival|Protect|p1a: Perrsival
+|-singleturn|p1a: Perrsival|Protect
+|move|p2a: Klaymen|Reflect|p2a: Klaymen
+|-sidestart|p2: Bob|Reflect
+|move|p1b: The Fiend|Spirit Break|p2b: Popliacci
+|-damage|p2b: Popliacci|14/100
+|-unboost|p2b: Popliacci|spa|1
+|move|p2b: Popliacci|Calm Mind|p2b: Popliacci
+|-boost|p2b: Popliacci|spa|1
+|-boost|p2b: Popliacci|spd|1
+|
+|upkeep
+|turn|8
+|
+|move|p2a: Klaymen|Light Screen|p2a: Klaymen
+|-sidestart|p2: Bob|move: Light Screen
+|move|p2b: Popliacci|Draining Kiss|p1b: The Fiend
+|-supereffective|p1b: The Fiend
+|-damage|p1b: The Fiend|0 fnt
+|-heal|p2b: Popliacci|16/100|[from] drain|[of] p1b: The Fiend
+|faint|p1b: The Fiend
+|move|p1a: Perrsival|Iron Head|p2b: Popliacci
+|-resisted|p2b: Popliacci
+|-damage|p2b: Popliacci|0 fnt
+|faint|p2b: Popliacci
+|
+|-sideend|p1: Alice|move: Light Screen
+|upkeep
+|
+|switch|p1b: Gilgamesh|Kingambit, M|100/100
+|switch|p2b: Gatistrello|Meowscarada, M|100/100
+|-activate|p1b: Gilgamesh|ability: Supreme Overlord
+|-start|p1b: Gilgamesh|fallen4|[silent]
+|turn|9
+|
+|-terastallize|p1b: Gilgamesh|Dark
+|move|p1a: Perrsival|Helping Hand|p1b: Gilgamesh
+|-singleturn|p1b: Gilgamesh|Helping Hand|[of] p1a: Perrsival
+|move|p2b: Gatistrello|Knock Off|p1b: Gilgamesh
+|-start|p2b: Gatistrello|typechange|Dark|[from] ability: Protean
+|-resisted|p1b: Gilgamesh
+|-damage|p1b: Gilgamesh|87/100
+|-enditem|p1b: Gilgamesh|Black Glasses|[from] move: Knock Off|[of] p2b: Gatistrello
+|move|p2a: Klaymen|Thunder Wave|p1b: Gilgamesh
+|-status|p1b: Gilgamesh|par
+|move|p1b: Gilgamesh|Kowtow Cleave|p2a: Klaymen
+|-supereffective|p2a: Klaymen
+|-damage|p2a: Klaymen|0 fnt
+|faint|p2a: Klaymen
+|
+|-sideend|p1: Alice|Reflect
+|upkeep
+|
+|switch|p2a: Nigiri|Iron Treads|100/100
+|-enditem|p2a: Nigiri|Booster Energy
+|-activate|p2a: Nigiri|ability: Quark Drive|[fromitem]
+|-start|p2a: Nigiri|quarkdrivedef
+|turn|10
+|
+|cant|p1a: Perrsival|par
+|move|p2b: Gatistrello|U-turn|p1b: Gilgamesh
+|-supereffective|p1b: Gilgamesh
+|-damage|p1b: Gilgamesh|53/100 par
+|move|p2a: Nigiri|Body Press|p1b: Gilgamesh
+|-supereffective|p1b: Gilgamesh
+|-damage|p1b: Gilgamesh|1/100 par
+|cant|p1b: Gilgamesh|par
+|
+|upkeep
+|turn|11
+|
+|move|p1a: Perrsival|Helping Hand|p1b: Gilgamesh
+|-singleturn|p1b: Gilgamesh|Helping Hand|[of] p1a: Perrsival
+|move|p2b: Gatistrello|Triple Axel|p1b: Gilgamesh
+|-damage|p1b: Gilgamesh|0 fnt
+|faint|p1b: Gilgamesh
+|-end|p1b: Gilgamesh|fallen4|[silent]
+|-hitcount|p1: Gilgamesh|1
+|move|p2a: Nigiri|Knock Off|p1a: Perrsival
+|-damage|p1a: Perrsival|77/100 par
+|-enditem|p1a: Perrsival|Red Card|[from] move: Knock Off|[of] p2a: Nigiri
+|
+|upkeep
+|turn|12
+|
+|move|p2b: Gatistrello|Knock Off|p1a: Perrsival
+|-damage|p1a: Perrsival|52/100 par
+|move|p2a: Nigiri|Body Press|p1a: Perrsival
+|-supereffective|p1a: Perrsival
+|-crit|p1a: Perrsival
+|-damage|p1a: Perrsival|0 fnt
+|faint|p1a: Perrsival
+|
+|win|Bob

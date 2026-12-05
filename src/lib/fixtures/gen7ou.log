@@ -1,0 +1,367 @@
+|gametype|singles
+|player|p1|Alice|102|
+|player|p2|Bob|lass|
+|gen|7
+|tier|[Gen 7] OU
+|rule|HP Percentage Mod: HP is shown in percentages
+|rule|Endless Battle Clause: Forcing endless battles is banned
+|rule|Sleep Clause Mod: Limit one foe put to sleep
+|rule|Species Clause: Limit one of each Pokemon
+|rule|OHKO Clause: OHKO moves are banned
+|rule|Evasion Items Clause: Evasion items are banned
+|rule|Evasion Moves Clause: Evasion moves are banned
+|clearpoke
+|poke|p1|Slowbro, F|item
+|poke|p1|Gliscor, M|item
+|poke|p1|Tornadus-Therian, M|item
+|poke|p1|Chansey, F|item
+|poke|p1|Magearna|item
+|poke|p1|Kartana|item
+|poke|p2|Pelipper, M|item
+|poke|p2|Manaphy|item
+|poke|p2|Ferrothorn, M|item
+|poke|p2|Greninja-*, M|item
+|poke|p2|Swampert, M|item
+|poke|p2|Tornadus-Therian, M|item
+|teampreview
+|
+|teamsize|p1|6
+|teamsize|p2|6
+|start
+|switch|p1a: Tornadus|Tornadus-Therian, M|100/100
+|switch|p2a: Rain Guy|Pelipper, M|100/100
+|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Rain Guy
+|turn|1
+|
+|switch|p2a: Not Rain Related|Ferrothorn, M|100/100
+|move|p1a: Tornadus|Hurricane|p2a: Not Rain Related
+|-damage|p2a: Not Rain Related|72/100
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|2
+|
+|switch|p2a: Rain Gentleman|Swampert, M|100/100
+|move|p1a: Tornadus|Hurricane|p2a: Rain Gentleman
+|-damage|p2a: Rain Gentleman|54/100
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|3
+|
+|switch|p1a: Slowbro|Slowbro, F|100/100
+|switch|p2a: Rain Dude|Greninja, M|100/100
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|4
+|
+|switch|p1a: Chansey|Chansey, F|100/100
+|move|p2a: Rain Dude|Spikes|p1a: Chansey
+|-sidestart|p1: Alice|Spikes
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|5
+|
+|switch|p2a: Rain Fella|Manaphy|100/100
+|move|p1a: Chansey|Stealth Rock|p2a: Rain Fella
+|-sidestart|p2: Bob|move: Stealth Rock
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|6
+|
+|switch|p1a: Kartana|Kartana|100/100
+|-damage|p1a: Kartana|88/100|[from] Spikes
+|move|p2a: Rain Fella|Tail Glow|p2a: Rain Fella
+|-boost|p2a: Rain Fella|spa|3
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|7
+|
+|switch|p2a: Rain Ally|Tornadus-Therian, M|100/100
+|-damage|p2a: Rain Ally|76/100|[from] Stealth Rock
+|move|p1a: Kartana|Sacred Sword|p2a: Rain Ally
+|-resisted|p2a: Rain Ally
+|-damage|p2a: Rain Ally|40/100
+|
+|-weather|RainDance|[upkeep]
+|-heal|p2a: Rain Ally|46/100|[from] item: Leftovers
+|upkeep
+|turn|8
+|
+|switch|p1a: Tornadus|Tornadus-Therian, M|100/100
+|move|p2a: Rain Ally|Knock Off|p1a: Tornadus
+|-damage|p1a: Tornadus|85/100
+|
+|-weather|none
+|-heal|p2a: Rain Ally|52/100|[from] item: Leftovers
+|upkeep
+|turn|9
+|
+|move|p2a: Rain Ally|Hurricane|p1a: Tornadus|[miss]
+|-miss|p2a: Rain Ally|p1a: Tornadus
+|-zpower|p1a: Tornadus
+|move|p1a: Tornadus|Supersonic Skystrike|p2a: Rain Ally|[zeffect]
+|-damage|p2a: Rain Ally|0 fnt
+|faint|p2a: Rain Ally
+|
+|upkeep
+|
+|switch|p2a: Not Rain Related|Ferrothorn, M|72/100
+|-damage|p2a: Not Rain Related|66/100|[from] Stealth Rock
+|turn|10
+|
+|move|p1a: Tornadus|Taunt|p2a: Not Rain Related
+|-start|p2a: Not Rain Related|move: Taunt
+|cant|p2a: Not Rain Related|move: Taunt|Thunder Wave
+|
+|upkeep
+|turn|11
+|
+|switch|p2a: Rain Guy|Pelipper, M|100/100
+|-damage|p2a: Rain Guy|76/100|[from] Stealth Rock
+|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Rain Guy
+|move|p1a: Tornadus|Hurricane|p2a: Rain Guy
+|-damage|p2a: Rain Guy|17/100
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|12
+|
+|move|p1a: Tornadus|Hurricane|p2a: Rain Guy
+|-damage|p2a: Rain Guy|0 fnt
+|faint|p2a: Rain Guy
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|
+|switch|p2a: Rain Dude|Greninja, M|100/100
+|-damage|p2a: Rain Dude|88/100|[from] Stealth Rock
+|turn|13
+|
+|switch|p2a: Rain Fella|Manaphy|100/100
+|-damage|p2a: Rain Fella|88/100|[from] Stealth Rock
+|switch|p1a: Chansey|Chansey, F|100/100
+|-damage|p1a: Chansey|88/100|[from] Spikes
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|14
+|
+|switch|p1a: Magearna|Magearna|100/100
+|-damage|p1a: Magearna|88/100|[from] Spikes
+|move|p2a: Rain Fella|Surf|p1a: Magearna
+|-damage|p1a: Magearna|35/100
+|
+|-weather|RainDance|[upkeep]
+|-heal|p1a: Magearna|41/100|[from] item: Leftovers
+|upkeep
+|turn|15
+|
+|move|p2a: Rain Fella|Surf|p1a: Magearna
+|-damage|p1a: Magearna|0 fnt
+|faint|p1a: Magearna
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|
+|switch|p1a: Kartana|Kartana|88/100
+|-damage|p1a: Kartana|76/100|[from] Spikes
+|turn|16
+|
+|switch|p2a: Not Rain Related|Ferrothorn, M|66/100
+|-damage|p2a: Not Rain Related|60/100|[from] Stealth Rock
+|move|p1a: Kartana|Sacred Sword|p2a: Not Rain Related
+|-supereffective|p2a: Not Rain Related
+|-damage|p2a: Not Rain Related|0 fnt
+|-damage|p1a: Kartana|63/100|[from] ability: Iron Barbs|[of] p2a: Not Rain Related
+|faint|p2a: Not Rain Related
+|-ability|p1a: Kartana|Beast Boost|boost
+|-boost|p1a: Kartana|atk|1
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|
+|switch|p2a: Rain Gentleman|Swampert, M|54/100
+|-damage|p2a: Rain Gentleman|48/100|[from] Stealth Rock
+|turn|17
+|
+|switch|p1a: Gliscor|Gliscor, M|100/100
+|detailschange|p2a: Rain Gentleman|Swampert-Mega, M
+|-mega|p2a: Rain Gentleman|Swampert|Swampertite
+|move|p2a: Rain Gentleman|Earthquake|p1a: Gliscor
+|-immune|p1a: Gliscor
+|
+|-weather|RainDance|[upkeep]
+|-status|p1a: Gliscor|tox|[from] item: Toxic Orb
+|upkeep
+|turn|18
+|
+|switch|p2a: Rain Fella|Manaphy|88/100
+|-damage|p2a: Rain Fella|76/100|[from] Stealth Rock
+|switch|p1a: Slowbro|Slowbro, F|100/100
+|-damage|p1a: Slowbro|88/100|[from] Spikes
+|
+|-weather|none
+|upkeep
+|turn|19
+|
+|detailschange|p1a: Slowbro|Slowbro-Mega, F
+|-mega|p1a: Slowbro|Slowbro|Slowbronite
+|move|p2a: Rain Fella|Tail Glow|p2a: Rain Fella
+|-boost|p2a: Rain Fella|spa|3
+|move|p1a: Slowbro|Calm Mind|p1a: Slowbro
+|-boost|p1a: Slowbro|spa|1
+|-boost|p1a: Slowbro|spd|1
+|
+|upkeep
+|turn|20
+|
+|move|p2a: Rain Fella|Tail Glow|p2a: Rain Fella
+|-boost|p2a: Rain Fella|spa|3
+|move|p1a: Slowbro|Scald|p2a: Rain Fella
+|-resisted|p2a: Rain Fella
+|-damage|p2a: Rain Fella|53/100
+|-status|p2a: Rain Fella|brn
+|
+|-damage|p2a: Rain Fella|47/100 brn|[from] brn
+|upkeep
+|turn|21
+|
+|move|p2a: Rain Fella|Surf|p1a: Slowbro
+|-resisted|p1a: Slowbro
+|-damage|p1a: Slowbro|28/100
+|move|p1a: Slowbro|Scald|p2a: Rain Fella
+|-resisted|p2a: Rain Fella
+|-damage|p2a: Rain Fella|27/100 brn
+|
+|-damage|p2a: Rain Fella|21/100 brn|[from] brn
+|upkeep
+|turn|22
+|
+|move|p2a: Rain Fella|Surf|p1a: Slowbro
+|-resisted|p1a: Slowbro
+|-damage|p1a: Slowbro|0 fnt
+|faint|p1a: Slowbro
+|detailschange|p1: Slowbro|Slowbro, F|[silent]
+|
+|-damage|p2a: Rain Fella|15/100 brn|[from] brn
+|upkeep
+|
+|switch|p1a: Kartana|Kartana|63/100
+|-damage|p1a: Kartana|51/100|[from] Spikes
+|turn|23
+|
+|move|p1a: Kartana|Leaf Blade|p2a: Rain Fella
+|-supereffective|p2a: Rain Fella
+|-damage|p2a: Rain Fella|0 fnt
+|faint|p2a: Rain Fella
+|-ability|p1a: Kartana|Beast Boost|boost
+|-boost|p1a: Kartana|atk|1
+|
+|upkeep
+|
+|switch|p2a: Rain Dude|Greninja, M|88/100
+|-damage|p2a: Rain Dude|76/100|[from] Stealth Rock
+|turn|24
+|
+|switch|p1a: Chansey|Chansey, F|88/100
+|-damage|p1a: Chansey|76/100|[from] Spikes
+|move|p2a: Rain Dude|Water Shuriken|p1a: Chansey
+|-damage|p1a: Chansey|73/100
+|-damage|p1a: Chansey|69/100
+|-damage|p1a: Chansey|66/100
+|-hitcount|p1a: Chansey|3
+|
+|upkeep
+|turn|25
+|
+|switch|p2a: Rain Gentleman|Swampert-Mega, M|48/100
+|-damage|p2a: Rain Gentleman|42/100|[from] Stealth Rock
+|move|p1a: Chansey|Soft-Boiled|p1a: Chansey
+|-heal|p1a: Chansey|100/100
+|
+|upkeep
+|turn|26
+|
+|switch|p1a: Tornadus|Tornadus-Therian, M|100/100
+|move|p2a: Rain Gentleman|Waterfall|p1a: Tornadus
+|-crit|p1a: Tornadus
+|-damage|p1a: Tornadus|30/100
+|
+|upkeep
+|turn|27
+|
+|switch|p2a: Rain Dude|Greninja, M|76/100
+|-damage|p2a: Rain Dude|64/100|[from] Stealth Rock
+|move|p1a: Tornadus|U-turn|p2a: Rain Dude
+|-supereffective|p2a: Rain Dude
+|-damage|p2a: Rain Dude|19/100
+|
+|switch|p1a: Kartana|Kartana|51/100|[from] U-turn
+|-damage|p1a: Kartana|39/100|[from] Spikes
+|
+|upkeep
+|turn|28
+|
+|switch|p1a: Chansey|Chansey, F|100/100
+|-damage|p1a: Chansey|88/100|[from] Spikes
+|move|p2a: Rain Dude|Dark Pulse|p1a: Chansey
+|-damage|p1a: Chansey|72/100
+|
+|upkeep
+|turn|29
+|
+|switch|p2a: Rain Gentleman|Swampert-Mega, M|42/100
+|-damage|p2a: Rain Gentleman|35/100|[from] Stealth Rock
+|move|p1a: Chansey|Seismic Toss|p2a: Rain Gentleman
+|-damage|p2a: Rain Gentleman|6/100
+|
+|upkeep
+|turn|30
+|
+|switch|p1a: Gliscor|Gliscor, M|100/100 tox
+|move|p2a: Rain Gentleman|Waterfall|p1a: Gliscor
+|-supereffective|p1a: Gliscor
+|-damage|p1a: Gliscor|31/100 tox
+|
+|-heal|p1a: Gliscor|43/100 tox|[from] ability: Poison Heal
+|upkeep
+|turn|31
+|
+|move|p1a: Gliscor|Earthquake|p2a: Rain Gentleman
+|-damage|p2a: Rain Gentleman|0 fnt
+|faint|p2a: Rain Gentleman
+|detailschange|p2: Rain Gentleman|Swampert, M|[silent]
+|
+|-heal|p1a: Gliscor|56/100 tox|[from] ability: Poison Heal
+|upkeep
+|
+|switch|p2a: Rain Dude|Greninja, M|19/100
+|-damage|p2a: Rain Dude|6/100|[from] Stealth Rock
+|turn|32
+|
+|move|p2a: Rain Dude|Hydro Pump|p1a: Gliscor
+|-supereffective|p1a: Gliscor
+|-damage|p1a: Gliscor|0 fnt
+|faint|p1a: Gliscor
+|-activate|p2a: Rain Dude|ability: Battle Bond
+|detailschange|p2a: Rain Dude|Greninja-Ash, M
+|
+|upkeep
+|
+|switch|p1a: Chansey|Chansey, F|72/100
+|-damage|p1a: Chansey|60/100|[from] Spikes
+|turn|33
+|
+|move|p2a: Rain Dude|Hydro Pump|p1a: Chansey
+|-damage|p1a: Chansey|30/100
+|move|p1a: Chansey|Seismic Toss|p2a: Rain Dude
+|-damage|p2a: Rain Dude|0 fnt
+|faint|p2a: Rain Dude
+|detailschange|p2: Rain Dude|Greninja, M|[silent]
+|
+|win|Alice

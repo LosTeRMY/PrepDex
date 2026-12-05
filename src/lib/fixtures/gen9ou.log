@@ -1,0 +1,229 @@
+|gametype|singles
+|player|p1|Alice|alder|1405
+|player|p2|Bob|266|1450
+|gen|9
+|tier|[Gen 9] OU
+|rule|HP Percentage Mod: HP is shown in percentages
+|rule|Endless Battle Clause: Forcing endless battles is banned
+|rule|Species Clause: Limit one of each Pokemon
+|rule|OHKO Clause: OHKO moves are banned
+|rule|Evasion Items Clause: Evasion items are banned
+|rule|Evasion Moves Clause: Evasion moves are banned
+|rule|Evasion Abilities Clause: Evasion abilities are banned
+|rule|Sleep Moves Clause: Sleep-inducing moves are banned
+|clearpoke
+|poke|p1|Ursaluna, M|
+|poke|p1|Serperior, M|
+|poke|p1|Cinderace, F|
+|poke|p1|Primarina, F|
+|poke|p1|Kyurem|
+|poke|p1|Corviknight, F|
+|poke|p2|Pelipper, F|
+|poke|p2|Great Tusk|
+|poke|p2|Ogerpon-Wellspring, F|
+|poke|p2|Pecharunt|
+|poke|p2|Kyurem|
+|poke|p2|Kingambit, M|
+|teampreview
+|
+|teamsize|p1|6
+|teamsize|p2|6
+|start
+|switch|p1a: Majaspic|Serperior, M, shiny|100/100
+|switch|p2a: Pelipper|Pelipper, F|100/100
+|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Pelipper
+|turn|1
+|
+|move|p1a: Majaspic|Glare|p2a: Pelipper
+|-status|p2a: Pelipper|par
+|move|p2a: Pelipper|Tailwind|p2a: Pelipper
+|-sidestart|p2: Bob|move: Tailwind
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|2
+|
+|move|p1a: Majaspic|Substitute|p1a: Majaspic
+|-start|p1a: Majaspic|Substitute
+|-damage|p1a: Majaspic|76/100
+|move|p2a: Pelipper|U-turn|p1a: Majaspic
+|-supereffective|p1a: Majaspic
+|-activate|p1a: Majaspic|move: Substitute|[damage]
+|
+|switch|p2a: Kyurem|Kyurem|100/100|[from] U-turn
+|-ability|p2a: Kyurem|Pressure
+|
+|-weather|RainDance|[upkeep]
+|-heal|p1a: Majaspic|82/100|[from] item: Leftovers
+|upkeep
+|turn|3
+|
+|move|p2a: Kyurem|Ice Beam|p1a: Majaspic
+|-supereffective|p1a: Majaspic
+|-end|p1a: Majaspic|Substitute
+|move|p1a: Majaspic|Glare|p2a: Kyurem
+|-status|p2a: Kyurem|par
+|
+|-weather|RainDance|[upkeep]
+|-heal|p1a: Majaspic|88/100|[from] item: Leftovers
+|upkeep
+|turn|4
+|
+|switch|p1a: Primarina|Primarina, F|100/100
+|move|p2a: Kyurem|Ice Beam|p1a: Primarina
+|-resisted|p1a: Primarina
+|-damage|p1a: Primarina|82/100
+|
+|-weather|RainDance|[upkeep]
+|-sideend|p2: Bob|move: Tailwind
+|upkeep
+|turn|5
+|
+|switch|p2a: Ogerpon|Ogerpon-Wellspring, F|100/100
+|move|p1a: Primarina|Surf|p2a: Ogerpon
+|-immune|p2a: Ogerpon|[from] ability: Water Absorb
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|turn|6
+|
+|switch|p1a: Majaspic|Serperior, M, shiny|88/100
+|move|p2a: Ogerpon|Swords Dance|p2a: Ogerpon
+|-boost|p2a: Ogerpon|atk|2
+|
+|-weather|RainDance|[upkeep]
+|-heal|p1a: Majaspic|94/100|[from] item: Leftovers
+|upkeep
+|turn|7
+|
+|move|p1a: Majaspic|Glare|p2a: Ogerpon
+|-status|p2a: Ogerpon|par
+|move|p2a: Ogerpon|Ivy Cudgel|p1a: Majaspic|[anim] Ivy Cudgel Water
+|-resisted|p1a: Majaspic
+|-damage|p1a: Majaspic|0 fnt
+|faint|p1a: Majaspic
+|
+|-weather|RainDance|[upkeep]
+|upkeep
+|
+|switch|p1a: Cinderace|Cinderace, F|100/100
+|turn|8
+|
+|-terastallize|p2a: Ogerpon|Water
+|detailschange|p2a: Ogerpon|Ogerpon-Wellspring-Tera, F, tera:Water
+|-ability|p2a: Ogerpon|Embody Aspect (Wellspring)|boost
+|-boost|p2a: Ogerpon|spd|1
+|move|p1a: Cinderace|U-turn|p2a: Ogerpon
+|-start|p1a: Cinderace|typechange|Bug|[from] ability: Libero
+|-damage|p2a: Ogerpon|37/100 par
+|
+|switch|p1a: Kyurem|Kyurem, shiny|100/100|[from] U-turn
+|-ability|p1a: Kyurem|Pressure
+|move|p2a: Ogerpon|Ivy Cudgel|p1a: Kyurem|[anim] Ivy Cudgel Water
+|-resisted|p1a: Kyurem
+|-damage|p1a: Kyurem|0 fnt
+|faint|p1a: Kyurem
+|
+|-weather|none
+|upkeep
+|
+|switch|p1a: Ursaluna|Ursaluna, M, shiny|100/100
+|turn|9
+|
+|move|p1a: Ursaluna|Facade|p2a: Ogerpon
+|-damage|p2a: Ogerpon|0 fnt
+|faint|p2a: Ogerpon
+|detailschange|p2: Ogerpon|Ogerpon-Wellspring, F|[silent]
+|
+|-status|p1a: Ursaluna|brn|[from] item: Flame Orb
+|upkeep
+|
+|switch|p2a: Pelipper|Pelipper, F|100/100 par
+|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Pelipper
+|turn|10
+|
+|move|p1a: Ursaluna|Facade|p2a: Pelipper
+|-crit|p2a: Pelipper
+|-damage|p2a: Pelipper|0 fnt
+|faint|p2a: Pelipper
+|
+|-weather|RainDance|[upkeep]
+|-damage|p1a: Ursaluna|94/100 brn|[from] brn
+|upkeep
+|
+|switch|p2a: Great Tusk|Great Tusk|100/100
+|-enditem|p2a: Great Tusk|Booster Energy
+|-activate|p2a: Great Tusk|ability: Protosynthesis|[fromitem]
+|-start|p2a: Great Tusk|protosynthesisspe
+|turn|11
+|
+|move|p2a: Great Tusk|Headlong Rush|p1a: Ursaluna
+|-damage|p1a: Ursaluna|52/100 brn
+|-unboost|p2a: Great Tusk|def|1
+|-unboost|p2a: Great Tusk|spd|1
+|move|p1a: Ursaluna|Facade|p2a: Great Tusk
+|-damage|p2a: Great Tusk|0 fnt
+|faint|p2a: Great Tusk
+|-end|p2a: Great Tusk|Protosynthesis|[silent]
+|
+|-weather|RainDance|[upkeep]
+|-damage|p1a: Ursaluna|46/100 brn|[from] brn
+|upkeep
+|
+|switch|p2a: Kingambit|Kingambit, M|100/100
+|-activate|p2a: Kingambit|ability: Supreme Overlord
+|-start|p2a: Kingambit|fallen3|[silent]
+|turn|12
+|
+|-terastallize|p1a: Ursaluna|Fighting
+|move|p2a: Kingambit|Sucker Punch|p1a: Ursaluna
+|-resisted|p1a: Ursaluna
+|-damage|p1a: Ursaluna|24/100 brn
+|move|p1a: Ursaluna|Drain Punch|p2a: Kingambit
+|-supereffective|p2a: Kingambit
+|-damage|p2a: Kingambit|0 fnt
+|-heal|p1a: Ursaluna|74/100 brn|[from] drain|[of] p2a: Kingambit
+|faint|p2a: Kingambit
+|-end|p2a: Kingambit|fallen3|[silent]
+|
+|-weather|RainDance|[upkeep]
+|-damage|p1a: Ursaluna|68/100 brn|[from] brn
+|upkeep
+|
+|switch|p2a: Pecharunt|Pecharunt|100/100
+|turn|13
+|
+|move|p2a: Pecharunt|Shadow Ball|p1a: Ursaluna
+|-damage|p1a: Ursaluna|41/100 brn
+|move|p1a: Ursaluna|Earthquake|p2a: Pecharunt
+|-supereffective|p2a: Pecharunt
+|-damage|p2a: Pecharunt|12/100
+|
+|-weather|RainDance|[upkeep]
+|-damage|p1a: Ursaluna|35/100 brn|[from] brn
+|upkeep
+|turn|14
+|
+|move|p2a: Pecharunt|Shadow Ball|p1a: Ursaluna
+|-damage|p1a: Ursaluna|8/100 brn
+|move|p1a: Ursaluna|Earthquake|p2a: Pecharunt
+|-supereffective|p2a: Pecharunt
+|-damage|p2a: Pecharunt|0 fnt
+|faint|p2a: Pecharunt
+|
+|-weather|RainDance|[upkeep]
+|-damage|p1a: Ursaluna|1/100 brn|[from] brn
+|upkeep
+|
+|switch|p2a: Kyurem|Kyurem|100/100 par
+|-ability|p2a: Kyurem|Pressure
+|turn|15
+|
+|move|p1a: Ursaluna|Drain Punch|p2a: Kyurem
+|-supereffective|p2a: Kyurem
+|-damage|p2a: Kyurem|0 fnt
+|-heal|p1a: Ursaluna|50/100 brn|[from] drain|[of] p2a: Kyurem
+|faint|p2a: Kyurem
+|
+|win|Alice
+|player|p2|
