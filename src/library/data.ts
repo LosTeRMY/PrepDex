@@ -126,6 +126,28 @@ export function filterMatches(
   );
 }
 
+// Avatar d'un joueur : celui de son match le plus récent qui en indique un.
+// toRead : son match le plus récent s'il a été enregistré avant les avatars (à relire), sinon null.
+export function avatarOf(
+  matches: Match[],
+  accounts: string[],
+): { avatar: string | null; toRead: Match | null } {
+  const mine = filterMatches(matches, accounts, "").sort(
+    (a, b) => (b.startedAt || 0) - (a.startedAt || 0),
+  );
+  let avatar: string | null = null;
+  for (const m of mine) {
+    const a = accounts.includes(toID(m.p1)) ? m.avatars?.p1 : m.avatars?.p2;
+    if (a) {
+      avatar = a;
+      break;
+    }
+  }
+  const latest = mine[0];
+  const toRead = latest?.status === "saved" && !latest.avatars ? latest : null;
+  return { avatar, toRead };
+}
+
 export function sortMatches(
   list: Match[],
   sort: MatchSort,

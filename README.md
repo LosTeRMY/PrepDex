@@ -73,7 +73,9 @@ public/           icons and theme.js
 
 ## Credits
 
-Pokémon icons come from the [Pokémon Showdown](https://pokemonshowdown.com) teambuilder icon sheet, bundled with the extension (`npm run sprites` refreshes it). Pokémon and its images are © Nintendo, Game Freak and The Pokémon Company; some icons were drawn by community artists.
+Pokémon icons come from the [Pokémon Showdown](https://pokemonshowdown.com) teambuilder icon sheet, bundled with the extension (`npm run sprites` refreshes it). Pokémon and its images are © Nintendo, Game Freak and The Pokémon Company; some icons were drawn by community artists. Trainer avatars come from Pokémon Showdown's trainer sprites, also bundled (`npm run avatars` refreshes them); players' custom avatars are loaded from Showdown when displayed.
+
+The in-app replay player runs Pokémon Showdown's battle scripts, loaded from Showdown. Its controls (`public/sandbox/replay-player.js`) are adapted from Showdown's `replay-embed.js` by Guangcong Luo, MIT license.
 
 ## License
 

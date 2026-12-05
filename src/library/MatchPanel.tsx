@@ -5,6 +5,7 @@ import type { Match, Player } from "../lib/types";
 import { paginate, recordOf, type MatchSort } from "./data";
 import MatchRow, { type View } from "./MatchRow";
 import Pager from "./Pager";
+import PlayerAvatar from "./PlayerAvatar";
 import PlayerAccounts from "./PlayerAccounts";
 import TierEventFilters from "./TierEventFilters";
 
@@ -17,6 +18,7 @@ const HEADS: Record<View, string[]> = {
 interface Props {
   view: View;
   player: Player | null; // joueur sélectionné (vue player)
+  avatar: string | null; // son avatar Showdown (lib/avatar.ts), null = inconnu
   players: Player[]; // tous les joueurs (suggestions de « Link to player »)
   list: Match[]; // matchs filtrés et triés, toutes pages confondues
   tiers: string[];
@@ -61,7 +63,14 @@ export default function MatchPanel(props: Props) {
       {/* Titre + filtres */}
       <div className="detail-head">
         <div>
-          <h1>{title}</h1>
+          {view === "player" && player ? (
+            <h1 className="player-title">
+              <PlayerAvatar avatar={props.avatar} />
+              {title}
+            </h1>
+          ) : (
+            <h1>{title}</h1>
+          )}
           <p className="meta">{record}</p>
           {view === "player" && player && (
             <PlayerAccounts

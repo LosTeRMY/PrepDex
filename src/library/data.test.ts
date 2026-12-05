@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Match, PlayerGroup } from "../lib/types";
 import {
+  avatarOf,
   buildPlayers,
   eventsOf,
   filterMatches,
@@ -163,6 +164,26 @@ describe("eventsOf / splitTrash", () => {
     ]);
     expect(kept).toHaveLength(3);
     expect(trash.map((m) => m.roomid)).toEqual(["z"]);
+  });
+});
+
+describe("avatarOf", () => {
+  const av = (p1: string | null, p2: string | null) => ({
+    avatars: { p1, p2 },
+  });
+  it("prend l'avatar du match le plus récent qui en a un, du bon côté", () => {
+    const list = [
+      M("x", "Beta", "AltA", null, { startedAt: 5, ...av("lucas", null) }),
+      M("y", "AltB", "Beta", null, { startedAt: 4, ...av("dawn", "red") }),
+    ];
+    expect(avatarOf(list, ["alta", "altb"])).toEqual({
+      avatar: "dawn",
+      toRead: null,
+    });
+  });
+  it("signale le match le plus récent à relire s'il date d'avant les avatars", () => {
+    const r = avatarOf(matches, ["beta"]);
+    expect(r).toEqual({ avatar: null, toRead: matches[0] });
   });
 });
 

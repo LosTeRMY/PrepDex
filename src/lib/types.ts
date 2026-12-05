@@ -1,5 +1,6 @@
 // Types partagés : une fiche de match telle qu'enregistrée dans IndexedDB (lib/db.js).
 
+import type { MatchAvatars } from "./avatar";
 import type { MatchTeams } from "./team";
 
 export type MatchStatus = "live" | "ended" | "saved" | "missing";
@@ -20,6 +21,7 @@ export interface Match {
   deletedAt?: number | null; // en corbeille si renseigné
   event?: string | null; // événement (ex. "DPP WCUP 2026"), facultatif
   teams?: MatchTeams | null; // équipes révélées dans le replay (lib/team.ts) ; absent = pas encore extraites
+  avatars?: MatchAvatars; // avatars Showdown des joueurs (lib/avatar.ts) ; absent = replay pas encore relu
 }
 
 // Regroupement de comptes (table « players ») : un même joueur sous plusieurs pseudos.

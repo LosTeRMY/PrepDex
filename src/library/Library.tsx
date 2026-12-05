@@ -1,7 +1,8 @@
 // La bibliothèque complète : garde l'état de la vue (joueur, filtres, page) et assemble les composants.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  avatarOf,
   buildPlayers,
   eventsOf,
   filterMatches,
@@ -10,17 +11,19 @@ import {
   type MatchSort,
   type PlayerSort,
 } from "./data";
-import { setDeleted } from "./actions";
+import { ensureAvatars, setDeleted } from "./actions";
 import { useMatches } from "./useMatches";
-import { useInitialWindowSize } from "./useInitialWindowSize";
+import { useLibraryWindowSize } from "./useLibraryWindowSize";
 import TopBar from "./TopBar";
 import PlayerList from "./PlayerList";
 import MatchPanel from "./MatchPanel";
 import ScoutPanel from "./ScoutPanel";
+import ReplayPanel from "./ReplayPanel";
+import type { Match } from "../lib/types";
 import type { View } from "./MatchRow";
 
 export default function Library() {
-  useInitialWindowSize();
+  useLibraryWindowSize();
   const { matches, trash, groups, reload } = useMatches();
 
   // État de la vue
@@ -35,6 +38,7 @@ export default function Library() {
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [scouting, setScouting] = useState(false); // écran Scouting du joueur affiché
+  const [replay, setReplay] = useState<Match | null>(null); // replay ouvert depuis le Scouting
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
   const players = useMemo(
@@ -63,6 +67,19 @@ export default function Library() {
   );
   const eventValue = events.includes(event) ? event : "";
 
+  // Avatar du joueur affiché ; son dernier match, s'il date d'avant les avatars, est relu une fois.
+  const avatarInfo = useMemo(
+    () => (accounts ? avatarOf(matches, accounts) : null),
+    [matches, accounts],
+  );
+  const avatarTried = useRef(new Set<string>());
+  useEffect(() => {
+    const m = avatarInfo?.toRead;
+    if (!m || avatarTried.current.has(m.roomid)) return;
+    avatarTried.current.add(m.roomid);
+    ensureAvatars(m).catch(() => {}); // échec : avatar par défaut, pas de nouvel essai
+  }, [avatarInfo]);
+
   const list = useMemo(
     () =>
       sortMatches(
@@ -78,12 +95,14 @@ export default function Library() {
     setSelected(id);
     setInTrash(false);
     setScouting(false);
+    setReplay(null);
     setPage(1);
   }, []);
   const openTrash = useCallback(() => {
     setSelected(null);
     setInTrash(true);
     setScouting(false);
+    setReplay(null);
     setPage(1);
   }, []);
   const onDelete = useCallback(
@@ -119,28 +138,37 @@ export default function Library() {
           onTrash={openTrash}
         />
         {scouting && view === "player" ? (
-          <ScoutPanel
-            player={player!}
-            list={list}
-            onBack={() => setScouting(false)}
-            tiers={tiers}
-            tier={tierValue}
-            onTier={(t) => {
-              setTier(t);
-              setPage(1);
-            }}
-            events={events}
-            event={eventValue}
-            onEvent={(e) => {
-              setEvent(e);
-              setPage(1);
-            }}
-          />
+          <>
+            {replay && (
+              <ReplayPanel match={replay} onBack={() => setReplay(null)} />
+            )}
+            <ScoutPanel
+              hidden={!!replay}
+              onReplay={setReplay}
+              player={player!}
+              avatar={avatarInfo?.avatar ?? null}
+              list={list}
+              onBack={() => setScouting(false)}
+              tiers={tiers}
+              tier={tierValue}
+              onTier={(t) => {
+                setTier(t);
+                setPage(1);
+              }}
+              events={events}
+              event={eventValue}
+              onEvent={(e) => {
+                setEvent(e);
+                setPage(1);
+              }}
+            />
+          </>
         ) : (
           <MatchPanel
             onScout={() => setScouting(true)}
             view={view}
             player={player}
+            avatar={avatarInfo?.avatar ?? null}
             players={players}
             list={list}
             tiers={tiers}

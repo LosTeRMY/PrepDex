@@ -123,6 +123,7 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 .pad { padding: 8px 12px; }
 
 .detail { display: flex; flex-direction: column; min-height: 0; }
+.detail[hidden] { display: none; }
 .detail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
 .detail-head h1 { font-size: var(--fs-title); }
 .filters { display: flex; gap: 6px; }
@@ -181,6 +182,10 @@ tbody tr .del:hover { opacity: 1; }
 .row-loss { background-image: linear-gradient(to right, var(--loss-soft), transparent); }
 .event-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 
+/* Avatar Showdown du joueur, à gauche de son nom (provisoire, en attente de maquette) */
+.player-title { display: flex; align-items: center; gap: 14px; }
+.avatar { width: 80px; height: 80px; flex: none; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); object-fit: cover; }
+
 /* Scouting (provisoire, en attente de maquette) */
 .poke-icon { display: inline-block; flex: none; image-rendering: pixelated; }
 .mon { display: inline-flex; align-items: center; gap: 4px; }
@@ -196,8 +201,16 @@ tbody tr .del:hover { opacity: 1; }
 .table-tools { display: flex; justify-content: flex-end; margin-bottom: 4px; }
 .copy-img { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; font-size: var(--fs-label); text-transform: none; color: var(--muted); }
 .copy-img svg { width: 14px; height: 14px; }
+.copy-link { display: inline-flex; align-items: center; gap: 6px; }
+.copy-link svg { width: 14px; height: 14px; }
 .team-row:last-child { border-bottom: 0; }
+.team-row.clickable { cursor: pointer; }
+.team-row.clickable:hover { background: var(--accent-soft); }
 tr.clickable { cursor: pointer; }
+/* Écran Replay : le lecteur prend toute la place restante */
+.replay-wrap { flex: 1; min-height: 0; position: relative; display: flex; border-top: 1px solid var(--line); }
+.replay-frame { flex: 1; border: 0; }
+.replay-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--muted); }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
 .counts { list-style: none; margin: 0; padding: 0; }
 .counts li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }

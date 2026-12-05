@@ -7,22 +7,32 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Match, Player } from "../lib/types";
 import { ensureTeams, needsTeams } from "./actions";
 import CopyImageButton from "./CopyImageButton";
-import { paginate } from "./data";
+import { opponentOf, paginate } from "./data";
 import { LoaderIcon } from "./icons";
 import Pager from "./Pager";
+import PlayerAvatar from "./PlayerAvatar";
 import PokeIcon from "./PokeIcon";
 import { scoutPlayer, type Count, type Usage } from "./scout";
 import TierEventFilters, { type TierEventProps } from "./TierEventFilters";
 
 interface Props extends TierEventProps {
   player: Player;
+  avatar: string | null; // avatar Showdown du joueur (lib/avatar.ts), null = inconnu
   list: Match[]; // matchs du joueur, filtrés par tier / événement
   onBack: () => void;
+  onReplay: (m: Match) => void; // ouvre le replay d'un match dans l'app
+  hidden?: boolean; // masqué pendant un replay (reste monté pour garder ses pages)
 }
 
 const record = (u: { w: number; l: number }) => `${u.w} W – ${u.l} L`;
 
 const SCOUT_PAGE = 15; // lignes par page (et donc par image copiée)
+
+const fmtDay = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "2-digit",
+});
 
 export default function ScoutPanel(props: Props) {
   const { player, list, onBack } = props;
@@ -67,6 +77,7 @@ export default function ScoutPanel(props: Props) {
     setLeadPage(1);
   }, [list]);
   const teams = paginate(s.teams, teamPage, SCOUT_PAGE);
+  const byRoom = useMemo(() => new Map(list.map((m) => [m.roomid, m])), [list]);
   const teamsRef = useRef<HTMLDivElement>(null);
   const usageRef = useRef<HTMLTableElement>(null);
   const leadsRef = useRef<HTMLTableElement>(null);
@@ -144,10 +155,13 @@ export default function ScoutPanel(props: Props) {
     );
 
   return (
-    <section className="detail">
+    <section className="detail" hidden={props.hidden}>
       <div className="detail-head">
         <div>
-          <h1>Scouting · {player.name}</h1>
+          <h1 className="player-title">
+            <PlayerAvatar avatar={props.avatar} />
+            Scouting · {player.name}
+          </h1>
           <p className="meta">
             {progress && (
               <span className="loading">
@@ -176,17 +190,37 @@ export default function ScoutPanel(props: Props) {
               Teams
               {s.teams.length > 0 && <CopyImageButton target={teamsRef} />}
             </h2>
-            {teams.rows.map((t) => (
-              <div className="team-row" key={t.roomid}>
-                {t.species.map((sp) => (
-                  <PokeIcon species={sp} key={sp} />
-                ))}
-                {/* Membres non révélés (gen 1-4) : « ? » jusqu'à la taille de l'équipe */}
-                {Array.from({ length: t.missing }, (_, i) => (
-                  <PokeIcon species="" title="Not revealed" key={`?${i}`} />
-                ))}
-              </div>
-            ))}
+            {teams.rows.map((t) => {
+              const icons = (
+                <>
+                  {t.species.map((sp) => (
+                    <PokeIcon species={sp} key={sp} />
+                  ))}
+                  {/* Membres non révélés (gen 1-4) : « ? » jusqu'à la taille de l'équipe */}
+                  {Array.from({ length: t.missing }, (_, i) => (
+                    <PokeIcon species="" title="Not revealed" key={`?${i}`} />
+                  ))}
+                </>
+              );
+              // Clic : ouvre le replay du match où l'équipe a été jouée, dans l'app.
+              const m = byRoom.get(t.roomid);
+              if (!m?.replayUrl)
+                return (
+                  <div className="team-row" key={t.roomid}>
+                    {icons}
+                  </div>
+                );
+              const day = m.startedAt ? ` · ${fmtDay.format(m.startedAt)}` : "";
+              return (
+                <div
+                  className="team-row clickable"
+                  key={t.roomid}
+                  onClick={() => props.onReplay(m)}
+                  title={`vs ${opponentOf(m, player.accounts)}${day}`}>
+                  {icons}
+                </div>
+              );
+            })}
             {!s.teams.length && !progress && (
               <p className="meta">No team yet.</p>
             )}

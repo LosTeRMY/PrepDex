@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Lecteur de replay seul (sans l'interface du site Showdown), dans une page « sandbox » de l'extension :
+     seule ce genre de page peut charger les scripts de Showdown. Le combat vient de leurs scripts,
+     chargés DANS L'ORDRE (comme sur le site officiel) ; les boutons viennent de replay-player.js
+     (copie du contrôleur de replay-embed.js) ; replay.js télécharge le log et démarre le lecteur.
+     Usage : sandbox/replay.html?id=smogtours-gen4ou-123&theme=light -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Replay</title>
+    <link
+      rel="stylesheet"
+      href="https://play.pokemonshowdown.com/style/font-awesome.css" />
+    <link
+      rel="stylesheet"
+      href="https://play.pokemonshowdown.com/style/battle.css" />
+    <link
+      rel="stylesheet"
+      href="https://play.pokemonshowdown.com/style/replay.css" />
+    <link
+      rel="stylesheet"
+      href="https://play.pokemonshowdown.com/style/utilichart.css" />
+    <style>
+      /* Notre mise en page autour du lecteur (le lecteur seul a une mise en page fixe de 1180 px) :
+         « scène » = combat + boutons, agrandie par replay.js (zoom) pour occuper la largeur ;
+         log dessous, de la largeur du combat et de la hauteur de la fenêtre : on défile pour l'atteindre. */
+      html,
+      body {
+        margin: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      .wrapper.replay-wrapper {
+        box-sizing: border-box;
+        padding: 8px !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      /* Combat (640 × 360) et boutons, aux positions prévues par le lecteur */
+      .stage {
+        position: relative;
+        flex: none;
+        width: 640px;
+        height: 440px;
+        zoom: var(--zoom, 1);
+      }
+      .stage .battle {
+        top: 0;
+        left: 0;
+      }
+      .stage .replay-controls {
+        top: 364px;
+        left: 0;
+      }
+      .stage .replay-controls-2 {
+        top: 406px;
+        left: 0;
+      }
+      /* Log : toute la place restante, avec son propre défilement */
+      .wrapper .battle-log {
+        position: static;
+        box-sizing: border-box;
+        height: calc(100vh - 16px); /* une fois défilé, le log remplit la vue */
+        flex: none;
+        width: 100%;
+        max-width: calc(640px * var(--zoom, 1)); /* largeur du combat */
+        overflow-y: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Structure reprise par le lecteur (il cherche .battle, .battle-log et les boutons dans .wrapper) -->
+    <div class="wrapper replay-wrapper">
+      <div class="stage">
+        <div class="battle"></div>
+        <div class="replay-controls"></div>
+        <div class="replay-controls-2"></div>
+      </div>
+      <div class="battle-log"></div>
+    </div>
+    <!-- Scripts classiques (non async) : exécutés un par un, dans l'ordre de la liste -->
+    <script src="/sandbox/replay-player.js"></script>
+    <script src="/sandbox/replay.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/lib/ps-polyfill.js"></script>
+    <script src="https://play.pokemonshowdown.com/config/config.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/lib/jquery-1.11.0.min.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/lib/html-sanitizer-minified.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/battle-sound.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/battledata.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/pokedex-mini.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/pokedex-mini-bw.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/graphics.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/pokedex.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/moves.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/abilities.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/items.js"></script>
+    <script src="https://play.pokemonshowdown.com/data/teambuilder-tables.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/battle-tooltips.js"></script>
+    <script src="https://play.pokemonshowdown.com/js/battle.js"></script>
+  </body>
+</html>

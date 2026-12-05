@@ -154,8 +154,8 @@ export async function ensureTeams(
     const id = replayIdOfMatch(m);
     try {
       if (!id) throw new Error("no replay id");
-      const { teams } = await fetchReplay(id);
-      await saveMatch(m.roomid, { teams }); // seules les équipes changent
+      const { teams, avatars } = await fetchReplay(id);
+      await saveMatch(m.roomid, { teams, avatars }); // seules les équipes (et les avatars, gratuits) changent
     } catch {
       failed++;
     }
@@ -163,6 +163,16 @@ export async function ensureTeams(
   onProgress(todo.length, todo.length);
   if (todo.length) await libraryChanged();
   return { failed };
+}
+
+// Relit l'avatar des joueurs d'un match enregistré avant les avatars (un seul replay).
+// Échec : le match garde « pas d'avatar connu », l'appelant ne réessaie pas pendant la session.
+export async function ensureAvatars(m: Match): Promise<void> {
+  const id = replayIdOfMatch(m);
+  if (!id) return;
+  const { avatars } = await fetchReplay(id);
+  await saveMatch(m.roomid, { avatars });
+  await libraryChanged();
 }
 
 // Change l'événement d'un match ("" le retire).

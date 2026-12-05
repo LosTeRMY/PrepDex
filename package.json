@@ -7,7 +7,8 @@
     "build": "tsc -p . && vite build",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "sprites": "node scripts/fetch-sprites.mjs"
+    "sprites": "node scripts/fetch-sprites.mjs",
+    "avatars": "node scripts/fetch-avatars.mjs"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "3.0.0",
