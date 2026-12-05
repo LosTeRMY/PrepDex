@@ -1,7 +1,23 @@
-// Actions de la bibliothèque qui écrivent dans la base : corbeille, export, import.
+// Actions de la bibliothèque qui écrivent dans la base : corbeille, ajout de replays,
+// événements, regroupement de comptes, export, import.
 
-import { allMatches, importMatches, saveMatch } from "../lib/db";
-import type { Match } from "../lib/types";
+import {
+  allGroups,
+  allMatches,
+  deleteGroup,
+  getMatch,
+  importMatches,
+  putGroup,
+  saveMatch,
+} from "../lib/db";
+import {
+  REPLAY_BASE,
+  parseReplay,
+  replayIdFromInput,
+  roomidOfReplay,
+} from "../lib/protocol";
+import type { Match, Player, PlayerGroup } from "../lib/types";
+import { eventsOf } from "./data";
 
 // Prévient les autres pages (et le popup) qu'un match a changé.
 const notifyChange = () => chrome.storage.local.set({ dbRev: Date.now() });
@@ -15,14 +31,179 @@ export async function setDeleted(
   await notifyChange();
 }
 
+// ---------- ajout de replays (un lien par ligne) et événements ----------
+export type AddOutcome =
+  | "added" // nouveau match, ou match en corbeille / non récupéré complété
+  | "updated" // déjà présent, l'événement lui a été ajouté
+  | "present" // déjà présent, rien à changer
+  | "otherEvent" // déjà présent avec un autre événement : on n'y touche pas
+  | "invalid" // ligne qui n'est pas un lien de replay
+  | "notFound"; // replay introuvable ou erreur réseau
+
+export interface AddReport {
+  counts: Record<AddOutcome, number>;
+  issues: { line: string; reason: string }[]; // lignes à vérifier
+}
+
+// Nom d'événement saisi -> orthographe déjà utilisée si elle existe (casse ignorée), null si vide.
+async function resolveEvent(text: string): Promise<string | null> {
+  const t = text.trim();
+  if (!t) return null;
+  const known = eventsOf((await allMatches()) as Match[]);
+  return (
+    known.find(
+      (e) => e.localeCompare(t, "en", { sensitivity: "base" }) === 0,
+    ) ?? t
+  );
+}
+
+// Ajoute un replay (tous serveurs). Déjà enregistré : reçoit l'événement s'il n'en a pas.
+// En corbeille il est restauré ; en attente ou non récupéré, complété.
+async function addOne(
+  id: string,
+  event: string | null,
+): Promise<{ outcome: AddOutcome; reason?: string }> {
+  const roomid = roomidOfReplay(id);
+  const cur = await getMatch(roomid);
+  if (cur?.status === "saved" && !cur.deletedAt) {
+    if (!event || cur.event === event) return { outcome: "present" };
+    if (cur.event)
+      return {
+        outcome: "otherEvent",
+        reason: `already in event "${cur.event}"`,
+      };
+    await saveMatch(roomid, { event });
+    return { outcome: "updated" };
+  }
+
+  const res = await fetch(`${REPLAY_BASE}/${id}.json`, { cache: "no-store" });
+  if (!res.ok)
+    return { outcome: "notFound", reason: `replay not found (${res.status})` };
+  const r = parseReplay(await res.json());
+  await saveMatch(roomid, {
+    ...r,
+    startedAt: r.startedAt ?? cur?.startedAt ?? r.endedAt,
+    format: r.format ?? undefined,
+    replayUrl: `${REPLAY_BASE}/${id}`,
+    status: "saved",
+    deletedAt: null,
+    event: cur?.event || event,
+  });
+  return { outcome: "added" };
+}
+
+// Ajoute les replays collés (un lien par ligne), un par un pour ne pas surcharger le serveur.
+export async function addReplays(
+  text: string,
+  eventText: string,
+  onProgress: (done: number, total: number) => void,
+): Promise<AddReport> {
+  const report: AddReport = {
+    counts: {
+      added: 0,
+      updated: 0,
+      present: 0,
+      otherEvent: 0,
+      invalid: 0,
+      notFound: 0,
+    },
+    issues: [],
+  };
+  const ids = new Map<string, string>(); // id -> ligne d'origine (doublons retirés)
+  for (const line of text.split(/\r?\n/).map((l) => l.trim())) {
+    if (!line) continue;
+    const id = replayIdFromInput(line);
+    if (id) {
+      if (!ids.has(id)) ids.set(id, line);
+    } else {
+      report.counts.invalid++;
+      report.issues.push({ line, reason: "invalid link" });
+    }
+  }
+
+  const event = await resolveEvent(eventText);
+  let done = 0;
+  for (const [id, line] of ids) {
+    onProgress(done, ids.size);
+    let res: { outcome: AddOutcome; reason?: string };
+    try {
+      res = await addOne(id, event);
+    } catch (e) {
+      res = { outcome: "notFound", reason: (e as Error).message };
+    }
+    report.counts[res.outcome]++;
+    if (res.reason) report.issues.push({ line, reason: res.reason });
+    done++;
+  }
+  onProgress(done, ids.size);
+  await notifyChange();
+  return report;
+}
+
+// Change l'événement d'un match ("" le retire).
+export async function setMatchEvent(
+  roomid: string,
+  text: string,
+): Promise<void> {
+  await saveMatch(roomid, { event: await resolveEvent(text) });
+  await notifyChange();
+}
+
+// ---------- regroupements de comptes ----------
+// Un joueur seul (non regroupé) devient un regroupement dès qu'on le renomme ou qu'on lui lie un compte.
+const groupFor = (p: Player): PlayerGroup =>
+  p.grouped
+    ? { id: p.id, name: p.name, accounts: [...p.accounts] }
+    : {
+        id: `g-${crypto.randomUUID()}`,
+        name: p.name,
+        accounts: [...p.accounts],
+      };
+
+// Renomme le joueur. Renvoie un message d'erreur, ou null si c'est fait.
+export async function renamePlayer(
+  p: Player,
+  name: string,
+): Promise<string | null> {
+  const clean = name.trim();
+  if (!clean) return "The name cannot be empty.";
+  await putGroup({ ...groupFor(p), name: clean });
+  await notifyChange();
+  return null;
+}
+
+// Rattache le joueur affiché (source, ex. un compte secondaire) au joueur choisi (target) :
+// tous les comptes de source rejoignent target, qui garde son nom ; le regroupement source disparaît.
+export async function linkToPlayer(
+  source: Player,
+  target: Player,
+): Promise<void> {
+  if (source.id === target.id) return;
+  const g = groupFor(target);
+  g.accounts = [...new Set([...g.accounts, ...source.accounts])];
+  await putGroup(g);
+  if (source.grouped) await deleteGroup(source.id);
+  await notifyChange();
+}
+
+// Retire un compte du regroupement ; sans compte, le regroupement est supprimé.
+export async function unlinkAccount(p: Player, account: string): Promise<void> {
+  if (!p.grouped) return;
+  const accounts = p.accounts.filter((a) => a !== account);
+  if (accounts.length) await putGroup({ id: p.id, name: p.name, accounts });
+  else await deleteGroup(p.id);
+  await notifyChange();
+}
+
 // Télécharge un JSON de toute la bibliothèque (la corbeille n'est pas exportée).
 export async function exportLibrary(): Promise<void> {
   const kept = ((await allMatches()) as Match[]).filter((m) => !m.deletedAt);
   const data = {
     app: "smogtours-watch",
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     matches: kept,
+    players: await allGroups(), // regroupements de comptes (absent des exports version 1)
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json",
@@ -51,6 +232,19 @@ export async function importLibrary(
     (m) => m?.roomid && !(saved.has(m.roomid) && m.status !== "saved"),
   );
   await importMatches(toPut);
+  if (Array.isArray(data.players)) await importGroups(data.players);
   await notifyChange();
   return toPut.length;
+}
+
+// Importe des regroupements : un compte déjà rattaché à un autre regroupement local y reste.
+async function importGroups(list: PlayerGroup[]): Promise<void> {
+  const local = await allGroups();
+  for (const g of list) {
+    if (!g?.id || !g.name || !Array.isArray(g.accounts)) continue;
+    const accounts = g.accounts.filter(
+      (a) => !local.some((l) => l.id !== g.id && l.accounts.includes(a)),
+    );
+    if (accounts.length) await putGroup({ id: g.id, name: g.name, accounts });
+  }
 }

@@ -1,16 +1,19 @@
-// Hook : charge tous les matchs depuis IndexedDB et les recharge quand le service worker
+// Hook : charge tous les matchs et les regroupements de comptes depuis IndexedDB et les recharge quand le service worker
 // signale un changement (clé dbRev dans chrome.storage).
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { allMatches } from "../lib/db";
-import type { Match } from "../lib/types";
+import { allGroups, allMatches } from "../lib/db";
+import type { Match, PlayerGroup } from "../lib/types";
 import { splitTrash } from "./data";
 
 export function useMatches() {
   const [all, setAll] = useState<Match[]>([]);
+  const [groups, setGroups] = useState<PlayerGroup[]>([]);
 
   const reload = useCallback(async () => {
-    setAll((await allMatches()) as Match[]);
+    const [m, g] = await Promise.all([allMatches(), allGroups()]);
+    setAll(m);
+    setGroups(g);
   }, []);
 
   useEffect(() => {
@@ -33,5 +36,5 @@ export function useMatches() {
   }, [reload]);
 
   const { matches, trash } = useMemo(() => splitTrash(all), [all]);
-  return { matches, trash, reload };
+  return { matches, trash, groups, reload };
 }

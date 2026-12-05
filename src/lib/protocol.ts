@@ -21,6 +21,25 @@ export function replayIdOf(roomid: string): string {
   return roomid.replace(/^battle-/, "smogtours-");
 }
 
+// Lien ou ID de replay collé par l'utilisateur -> ID ("smogtours-gen4ou-123", "gen9ou-456"…), ou null.
+// Accepte ".json", "?p2", "/" final ; tous les serveurs, pas seulement smogtours.
+export function replayIdFromInput(text: string): string | null {
+  const s = text.trim();
+  const m =
+    /^(?:https?:\/\/)?replay\.pokemonshowdown\.com\/([a-z0-9-]+?)(?:\.(?:json|log))?\/?(?:[?#].*)?$/i.exec(
+      s,
+    ) ?? /^([a-z0-9]+-[a-z0-9-]+)$/i.exec(s);
+  return m ? m[1].toLowerCase() : null;
+}
+
+// Clé d'un replay ajouté à la main : celle de la surveillance pour smogtours ("battle-…"),
+// sinon "replay-<id>" (les numéros d'autres serveurs pourraient recouper ceux de smogtours).
+export function roomidOfReplay(id: string): string {
+  return id.startsWith("smogtours-")
+    ? id.replace(/^smogtours-/, "battle-")
+    : `replay-${id}`;
+}
+
 // JSON d'un replay (replay.pokemonshowdown.com/<id>.json), champs utiles seulement.
 interface ReplayJSON {
   log?: string;

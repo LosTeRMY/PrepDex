@@ -131,15 +131,11 @@ table { width: 100%; border-collapse: separate; border-spacing: 0; background: v
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { font-size: var(--fs-label); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--bg); position: sticky; top: 0; }
 tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: var(--bg); }
+tbody tr:hover { background-color: var(--bg); }
 td.num { font-variant-numeric: tabular-nums; color: var(--muted); }
 .tier { font: var(--fs-secondary) ui-monospace, Menlo, Consolas, monospace; padding: 2px 6px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
 .plink { height: auto; border: 0; background: none; padding: 0; color: var(--text); font-weight: 600; }
 .plink:hover { color: var(--accent); text-decoration: underline; }
-.res { font-weight: 600; }
-.res.win { color: var(--win); }
-.res.loss { color: var(--loss); }
-.res.tie { color: var(--muted); }
 .link { color: var(--accent); text-decoration: none; font-weight: 500; }
 .link:hover { text-decoration: underline; }
 .linkbtn { height: auto; border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; }
@@ -150,9 +146,22 @@ td.num { font-variant-numeric: tabular-nums; color: var(--muted); }
 .del svg { width: 16px; height: 16px; }
 tbody tr:hover .del, .del:focus-visible { opacity: .25; }
 tbody tr .del:hover { opacity: 1; }
+.del + .del { margin-left: 0; }
+.event-input { width: 100%; }
+/* Fenêtre « Add replays » (provisoire, en attente de maquette) */
+.overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .35); }
+.dialog { display: flex; flex-direction: column; gap: 10px; width: 560px; max-height: 90vh; overflow: auto; padding: 20px; border-radius: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.dialog h2 { font-size: var(--fs-title); }
+.dialog textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
+.dialog .report ul { margin: 6px 0 0; padding-left: 18px; word-break: break-all; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .tag { height: auto; font-size: var(--fs-label); padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); text-decoration: none; border: 0; }
 .tag.live { background: var(--live-soft); color: var(--live); }
 .tag.missing { background: var(--loss-soft); color: var(--loss); cursor: pointer; }
+/* Comptes d'un joueur (provisoire, en attente de maquette) */
+.accounts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.accounts .tag { display: inline-flex; align-items: center; gap: 4px; }
+.accounts .tag .linkbtn { color: var(--muted); }
 .pager { display: flex; justify-content: center; align-items: center; gap: 6px; padding-top: 16px; }
 .pager[hidden] { display: none; }
 .pg { min-width: 35px; padding: 0 8px; }
@@ -167,3 +176,7 @@ tbody tr .del:hover { opacity: 1; }
 }
 .winner { background: linear-gradient(to right, var(--win-soft), transparent); }
 .loser { background: linear-gradient(to right, var(--loss-soft), transparent); }
+/* Vue joueur : toute la ligne en dégradé selon le résultat (background-image : le survol ne change que la couleur) */
+.row-win { background-image: linear-gradient(to right, var(--win-soft), transparent); }
+.row-loss { background-image: linear-gradient(to right, var(--loss-soft), transparent); }
+.event-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }

@@ -3,7 +3,7 @@
 export type MatchStatus = "live" | "ended" | "saved" | "missing";
 
 export interface Match {
-  roomid: string; // "battle-gen4ou-123456" (clé)
+  roomid: string; // "battle-gen4ou-123456" (clé) ; "replay-<id>" pour un replay hors smogtours ajouté à la main
   ids: string[]; // pseudos normalisés (index multiEntry)
   format?: string | null; // "gen4ou"
   p1?: string | null;
@@ -16,12 +16,23 @@ export interface Match {
   forfeit?: boolean;
   replayUrl?: string;
   deletedAt?: number | null; // en corbeille si renseigné
+  event?: string | null; // événement (ex. "DPP WCUP 2026"), facultatif
 }
 
-// Un joueur, agrégé à partir des matchs.
+// Regroupement de comptes (table « players ») : un même joueur sous plusieurs pseudos.
+// Le nom est une étiquette libre ; seule la liste des comptes relie les matchs.
+export interface PlayerGroup {
+  id: string; // "g-<uuid>"
+  name: string;
+  accounts: string[]; // pseudos normalisés ; un compte n'appartient qu'à un regroupement
+}
+
+// Un joueur, agrégé à partir des matchs (et des regroupements).
 export interface Player {
-  id: string; // pseudo normalisé
-  name: string; // dernier pseudo vu
+  id: string; // pseudo normalisé, ou id du regroupement
+  name: string; // nom du regroupement, sinon dernier pseudo vu
+  accounts: string[]; // pseudos normalisés du joueur
+  grouped: boolean; // true si id est celui d'un regroupement
   count: number;
   w: number;
   l: number;

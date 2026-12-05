@@ -1,20 +1,36 @@
-// IndexedDB : un enregistrement par match, clé = roomid.
-// Partagée entre le service worker et la page bibliothèque.
+// IndexedDB, partagée entre le service worker et la page bibliothèque :
+// - "matches" : un enregistrement par match, clé = roomid ;
+// - "players" : regroupements de comptes d'un même joueur, clé = id (ajoutée en version 2).
 
 import { toID } from "./protocol";
-import type { Match } from "./types";
+import type { Match, PlayerGroup } from "./types";
 
 const STORE = "matches";
+const PLAYERS = "players";
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open("smogtours-watch", 1);
+    const req = indexedDB.open("smogtours-watch", 2);
+    // Création ou mise à niveau : on ajoute seulement les tables manquantes, les données restent.
     req.onupgradeneeded = () => {
-      const s = req.result.createObjectStore(STORE, { keyPath: "roomid" });
-      s.createIndex("ids", "ids", { multiEntry: true });
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const s = db.createObjectStore(STORE, { keyPath: "roomid" });
+        s.createIndex("ids", "ids", { multiEntry: true });
+      }
+      if (!db.objectStoreNames.contains(PLAYERS))
+        db.createObjectStore(PLAYERS, { keyPath: "id" });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Une autre page demande une version plus récente : on libère la base.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error);
@@ -32,13 +48,14 @@ const reqP = <T>(req: IDBRequest<T>): Promise<T> =>
 async function tx<T>(
   mode: IDBTransactionMode,
   fn: (s: IDBObjectStore) => Promise<T>,
+  store = STORE,
 ): Promise<T> {
-  const t = (await open()).transaction(STORE, mode);
+  const t = (await open()).transaction(store, mode);
   const done = new Promise((resolve, reject) => {
     t.oncomplete = resolve;
     t.onerror = t.onabort = () => reject(t.error);
   });
-  const result = await fn(t.objectStore(STORE));
+  const result = await fn(t.objectStore(store));
   await done;
   return result;
 }
@@ -75,3 +92,11 @@ export const importMatches = (records: Match[]) =>
   tx("readwrite", async (s) => {
     for (const r of records) await reqP(s.put({ ...r, ids: idsOf(r) }));
   });
+
+// ---------- regroupements de comptes ----------
+export const allGroups = () =>
+  tx("readonly", (s) => reqP(s.getAll() as IDBRequest<PlayerGroup[]>), PLAYERS);
+export const putGroup = (g: PlayerGroup) =>
+  tx("readwrite", (s) => reqP(s.put(g)), PLAYERS);
+export const deleteGroup = (id: string) =>
+  tx("readwrite", (s) => reqP(s.delete(id)), PLAYERS);

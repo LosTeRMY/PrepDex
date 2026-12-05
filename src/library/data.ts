@@ -2,7 +2,7 @@
 // Ces fonctions seront réutilisées telles quelles par les composants React.
 
 import { toID } from "../lib/protocol";
-import type { Match, Player } from "../lib/types";
+import type { Match, Player, PlayerGroup } from "../lib/types";
 
 export const PAGE_SIZE = 10;
 
@@ -18,7 +18,13 @@ export function splitTrash(all: Match[]): { matches: Match[]; trash: Match[] } {
 }
 
 // ---------- joueurs ----------
-export function buildPlayers(matches: Match[]): Player[] {
+// Un compte regroupé est compté chez son regroupement ; les autres comptes restent des joueurs seuls.
+export function buildPlayers(
+  matches: Match[],
+  groups: PlayerGroup[],
+): Player[] {
+  const groupOf = new Map<string, PlayerGroup>();
+  for (const g of groups) for (const a of g.accounts) groupOf.set(a, g);
   const map = new Map<string, Player>();
   const sorted = [...matches].sort(
     (a, b) => (a.startedAt || 0) - (b.startedAt || 0),
@@ -26,13 +32,24 @@ export function buildPlayers(matches: Match[]): Player[] {
   for (const m of sorted) {
     for (const name of [m.p1, m.p2]) {
       if (!name) continue;
-      const id = toID(name);
-      const p = map.get(id) || { id, name, count: 0, w: 0, l: 0, last: 0 };
-      p.name = name; // dernier pseudo vu
+      const account = toID(name);
+      const g = groupOf.get(account);
+      const id = g ? g.id : account;
+      const p = map.get(id) || {
+        id,
+        name,
+        accounts: g ? g.accounts : [account],
+        grouped: !!g,
+        count: 0,
+        w: 0,
+        l: 0,
+        last: 0,
+      };
+      p.name = g ? g.name : name; // nom du regroupement, sinon dernier pseudo vu
       p.count++;
       p.last = Math.max(p.last, m.startedAt || 0);
       if (m.status === "saved" && m.winner) {
-        if (toID(m.winner) === id) p.w++;
+        if (p.accounts.includes(toID(m.winner))) p.w++;
         else p.l++;
       }
       map.set(id, p);
@@ -47,7 +64,11 @@ export function filterPlayers(
   sort: PlayerSort,
 ): Player[] {
   const q = toID(query);
-  const list = players.filter((p) => !q || p.id.includes(q));
+  // Recherche sur le nom et sur chaque compte du joueur.
+  const list = players.filter(
+    (p) =>
+      !q || toID(p.name).includes(q) || p.accounts.some((a) => a.includes(q)),
+  );
   return list.sort((a, b) => {
     if (sort === "count") return b.count - a.count || a.id.localeCompare(b.id);
     if (sort === "recent") return b.last - a.last;
@@ -78,31 +99,47 @@ export function tiersOf(matches: Match[]): string[] {
   ].sort();
 }
 
-// Adversaire du joueur pid dans ce match.
-export function opponentOf(m: Match, pid: string): string {
-  return toID(m.p1) === pid ? m.p2 || "" : m.p1 || "";
+// Événements des matchs, triés (pour le menu de tri et les suggestions).
+export function eventsOf(matches: Match[]): string[] {
+  return [
+    ...new Set(matches.map((m) => m.event).filter((e): e is string => !!e)),
+  ].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
 }
 
+// Adversaire du joueur (ses comptes : accounts) dans ce match.
+export function opponentOf(m: Match, accounts: string[]): string {
+  return accounts.includes(toID(m.p1)) ? m.p2 || "" : m.p1 || "";
+}
+
+// accounts : comptes du joueur sélectionné, null = tous les matchs ; tier et event : "" = tous.
 export function filterMatches(
   source: Match[],
-  pid: string | null,
+  accounts: string[] | null,
   tier: string,
+  event = "",
 ): Match[] {
   return source.filter(
-    (m) => (!pid || m.ids?.includes(pid)) && (!tier || m.format === tier),
+    (m) =>
+      (!accounts || !!m.ids?.some((id) => accounts.includes(id))) &&
+      (!tier || m.format === tier) &&
+      (!event || m.event === event),
   );
 }
 
 export function sortMatches(
   list: Match[],
   sort: MatchSort,
-  pid: string | null,
+  accounts: string[] | null,
 ): Match[] {
   return [...list].sort((a, b) => {
-    if (sort === "opp" && pid) {
-      return opponentOf(a, pid).localeCompare(opponentOf(b, pid), "en", {
-        sensitivity: "base",
-      });
+    if (sort === "opp" && accounts) {
+      return opponentOf(a, accounts).localeCompare(
+        opponentOf(b, accounts),
+        "en",
+        {
+          sensitivity: "base",
+        },
+      );
     }
     if (sort === "tier") {
       return (
@@ -122,15 +159,15 @@ export function isLoser(m: Match, name: string | null | undefined): boolean {
   return !!name && !!m.winner && !isWinner(m, name);
 }
 
-// Résultat du match du point de vue du joueur pid.
+// Résultat du match du point de vue du joueur (ses comptes : accounts).
 export function resultFor(
   m: Match,
-  pid: string,
+  accounts: string[],
 ): { text: string; cls: "" | "tie" | "win" | "loss" } {
   if (m.status !== "saved") return { text: "—", cls: "" };
   if (m.tie) return { text: "Draw", cls: "tie" };
   if (!m.winner) return { text: "?", cls: "" };
-  const won = toID(m.winner) === pid;
+  const won = accounts.includes(toID(m.winner));
   return { text: won ? "W" : "L", cls: won ? "win" : "loss" };
 }
 

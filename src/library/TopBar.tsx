@@ -1,8 +1,9 @@
-// Barre du haut : titre, totaux, Export / Import, bouton thème.
+// Barre du haut : titre, totaux, Add replay, Export / Import, bouton thème.
 
-import type { ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import type { Match } from "../lib/types";
 import { exportLibrary, importLibrary } from "./actions";
+import AddReplayDialog from "./AddReplayDialog";
 import ThemeButton from "./ThemeButton";
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export default function TopBar({ matches, playerCount }: Props) {
+  const [adding, setAdding] = useState(false);
+
   async function onImport(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -33,6 +36,7 @@ export default function TopBar({ matches, playerCount }: Props) {
         {matches.length} matches · {playerCount} players
       </span>
       <span className="spacer"></span>
+      <button onClick={() => setAdding(true)}>Add replay</button>
       <button onClick={exportLibrary}>Export</button>
       <label className="btn">
         Import
@@ -44,6 +48,7 @@ export default function TopBar({ matches, playerCount }: Props) {
         />
       </label>
       <ThemeButton />
+      {adding && <AddReplayDialog onClose={() => setAdding(false)} />}
     </header>
   );
 }

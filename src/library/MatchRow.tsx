@@ -1,12 +1,14 @@
 // Une ligne du tableau (composant Figma « Ligne match »), selon la vue :
 // - all    : Date · Tier · Player 1 · Player 2 · Replay (gagnant en vert, perdant en rouge)
-// - player : Date · Tier · Opponent · Result · Replay
+// - player : Date · Tier · Opponent · Event · Replay (ligne en dégradé vert si victoire, rouge si défaite)
 // - trash  : Date · Tier · Player 1 · Player 2 · Restore
 
+import { useRef, useState } from "react";
 import { toID } from "../lib/protocol";
 import type { Match } from "../lib/types";
 import { isLoser, isWinner, opponentOf, resultFor } from "./data";
-import { TrashIcon } from "./icons";
+import { setMatchEvent } from "./actions";
+import { PencilIcon, TrashIcon } from "./icons";
 import StatusCell from "./StatusCell";
 
 export type View = "all" | "player" | "trash";
@@ -22,7 +24,7 @@ const fmtDate = new Intl.DateTimeFormat("en-GB", {
 interface Props {
   m: Match;
   view: View;
-  pid: string | null; // joueur sélectionné (vue player)
+  accounts: string[] | null; // comptes du joueur sélectionné (vue player)
   onSelectPlayer: (id: string) => void;
   onDelete: (roomid: string) => void;
   onRestore: (roomid: string) => void;
@@ -31,11 +33,13 @@ interface Props {
 export default function MatchRow({
   m,
   view,
-  pid,
+  accounts,
   onSelectPlayer,
   onDelete,
   onRestore,
 }: Props) {
+  const [editing, setEditing] = useState(false); // champ « événement » ouvert
+  const cancel = useRef(false);
   const date = m.startedAt ? fmtDate.format(new Date(m.startedAt)) : "—";
   const dateCell = <td className="num">{date}</td>;
   const tierCell = (
@@ -44,11 +48,43 @@ export default function MatchRow({
     </td>
   );
 
-  // Cellule Replay + corbeille (visible au survol de la ligne, cf. .del dans ui.css).
-  const replayCell = (
+  // Cellule Replay + crayon (événement) et corbeille, visibles au survol de la ligne (cf. .del dans ui.css).
+  // Crayon : champ avec suggestions ; Entrée ou clic ailleurs enregistre, Échap annule, vide = retire.
+  const replayCell = editing ? (
+    <td>
+      <input
+        className="event-input"
+        list="events-list"
+        placeholder="Event"
+        defaultValue={m.event ?? ""}
+        autoFocus
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            cancel.current = true;
+            e.currentTarget.blur();
+          }
+        }}
+        onBlur={async (e) => {
+          const value = e.currentTarget.value;
+          setEditing(false);
+          if (cancel.current) cancel.current = false;
+          else if (value.trim() !== (m.event ?? ""))
+            await setMatchEvent(m.roomid, value);
+        }}
+      />
+    </td>
+  ) : (
     <td>
       <div className="replay-cell">
         <StatusCell m={m} />
+        <button
+          className="del"
+          type="button"
+          title={m.event ? `Event: ${m.event}` : "Set event"}
+          onClick={() => setEditing(true)}>
+          <PencilIcon />
+        </button>
         <button
           className="del"
           type="button"
@@ -79,11 +115,13 @@ export default function MatchRow({
     );
   }
 
-  if (view === "player" && pid) {
-    const opp = opponentOf(m, pid);
-    const r = resultFor(m, pid);
+  if (view === "player" && accounts) {
+    const opp = opponentOf(m, accounts);
+    const r = resultFor(m, accounts);
+    const rowCls =
+      r.cls === "win" ? "row-win" : r.cls === "loss" ? "row-loss" : undefined;
     return (
-      <tr>
+      <tr className={rowCls}>
         {dateCell}
         {tierCell}
         <td>
@@ -91,8 +129,8 @@ export default function MatchRow({
             {opp || "?"}
           </button>
         </td>
-        <td>
-          <span className={"res " + r.cls}>{r.text}</span>
+        <td className="event-cell" title={m.event ?? undefined}>
+          {m.event ?? ""}
         </td>
         {replayCell}
       </tr>

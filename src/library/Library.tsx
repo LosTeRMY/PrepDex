@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   buildPlayers,
+  eventsOf,
   filterMatches,
   sortMatches,
   tiersOf,
@@ -19,38 +20,55 @@ import type { View } from "./MatchRow";
 
 export default function Library() {
   useFixedWindowSize();
-  const { matches, trash, reload } = useMatches();
+  const { matches, trash, groups, reload } = useMatches();
 
   // État de la vue
-  const [selected, setSelected] = useState<string | null>(null); // joueur sélectionné, null = tous
+  // Joueur sélectionné : id d'un joueur ou d'un de ses comptes, null = tous.
+  // Retrouvé par ses comptes, il reste sélectionné quand on le regroupe avec d'autres.
+  const [selected, setSelected] = useState<string | null>(null);
   const [inTrash, setInTrash] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [playerSort, setPlayerSort] = useState<PlayerSort>("az");
   const [tier, setTier] = useState("");
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
+  const [event, setEvent] = useState(""); // événement filtré, "" = tous
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
-  const players = useMemo(() => buildPlayers(matches), [matches]);
+  const players = useMemo(
+    () => buildPlayers(matches, groups),
+    [matches, groups],
+  );
   const tiers = useMemo(() => tiersOf(matches), [matches]);
   const player = selected
-    ? (players.find((p) => p.id === selected) ?? null)
+    ? (players.find(
+        (p) => p.id === selected || p.accounts.includes(selected),
+      ) ?? null)
     : null;
 
   // Joueur disparu ou corbeille vidée : on retombe sur All matches.
   const view: View =
     inTrash && trash.length ? "trash" : player ? "player" : "all";
-  const pid = view === "player" ? selected : null;
+  const accounts = view === "player" ? player!.accounts : null;
   const tierValue = tiers.includes(tier) ? tier : "";
+
+  // Événements : tous (suggestions de saisie) et ceux de la vue (menu « All events », ex. ceux du joueur).
+  const source = view === "trash" ? trash : matches;
+  const allEvents = useMemo(() => eventsOf(matches), [matches]);
+  const events = useMemo(
+    () => eventsOf(filterMatches(source, accounts, "")),
+    [source, accounts],
+  );
+  const eventValue = events.includes(event) ? event : "";
 
   const list = useMemo(
     () =>
       sortMatches(
-        filterMatches(view === "trash" ? trash : matches, pid, tierValue),
+        filterMatches(source, accounts, tierValue, eventValue),
         matchSort,
-        pid,
+        accounts,
       ),
-    [view, trash, matches, pid, tierValue, matchSort],
+    [source, accounts, tierValue, eventValue, matchSort],
   );
 
   // Actions (useCallback : mêmes fonctions d'un rendu à l'autre, pour que PlayerList ne se redessine pas)
@@ -87,7 +105,7 @@ export default function Library() {
           players={players}
           search={search}
           sort={playerSort}
-          selected={view === "player" ? selected : null}
+          selected={view === "player" ? player!.id : null}
           inTrash={view === "trash"}
           allCount={matches.length}
           trashCount={trash.length}
@@ -99,10 +117,17 @@ export default function Library() {
         <MatchPanel
           view={view}
           player={player}
+          players={players}
           list={list}
           tiers={tiers}
           tier={tierValue}
           sort={matchSort}
+          events={events}
+          event={eventValue}
+          onEvent={(e) => {
+            setEvent(e);
+            setPage(1);
+          }}
           page={page}
           onTier={(t) => {
             setTier(t);
@@ -118,6 +143,12 @@ export default function Library() {
           onRestore={onRestore}
         />
       </main>
+      {/* Suggestions des champs « événement » (ajout de replays, crayon d'une ligne) */}
+      <datalist id="events-list">
+        {allEvents.map((e) => (
+          <option value={e} key={e} />
+        ))}
+      </datalist>
     </>
   );
 }

@@ -5,20 +5,25 @@ import type { Match, Player } from "../lib/types";
 import { paginate, recordOf, type MatchSort } from "./data";
 import MatchRow, { type View } from "./MatchRow";
 import Pager from "./Pager";
+import PlayerAccounts from "./PlayerAccounts";
 
 const HEADS: Record<View, string[]> = {
   all: ["Date", "Tier", "Player 1", "Player 2", "Replay"],
-  player: ["Date", "Tier", "Opponent", "Result", "Replay"],
+  player: ["Date", "Tier", "Opponent", "Event", "Replay"],
   trash: ["Date", "Tier", "Player 1", "Player 2", ""],
 };
 
 interface Props {
   view: View;
   player: Player | null; // joueur sélectionné (vue player)
+  players: Player[]; // tous les joueurs (suggestions de « Link to player »)
   list: Match[]; // matchs filtrés et triés, toutes pages confondues
   tiers: string[];
   tier: string;
   sort: MatchSort;
+  events: string[]; // événements de la vue (menu « All events »)
+  event: string; // événement choisi, "" = aucun
+  onEvent: (e: string) => void;
   page: number;
   onTier: (t: string) => void;
   onSort: (s: MatchSort) => void;
@@ -56,6 +61,13 @@ export default function MatchPanel(props: Props) {
         <div>
           <h1>{title}</h1>
           <p className="meta">{record}</p>
+          {view === "player" && player && (
+            <PlayerAccounts
+              player={player}
+              players={props.players}
+              onSelectPlayer={props.onSelectPlayer}
+            />
+          )}
         </div>
         <div className="filters">
           <select
@@ -69,6 +81,20 @@ export default function MatchPanel(props: Props) {
               </option>
             ))}
           </select>
+          {/* Événements : affiché seulement si la vue en contient */}
+          {props.events.length > 0 && (
+            <select
+              title="Filter by event"
+              value={props.event}
+              onChange={(e) => props.onEvent(e.target.value)}>
+              <option value="">All events</option>
+              {props.events.map((ev) => (
+                <option value={ev} key={ev}>
+                  {ev}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             title="Sort matches"
             value={props.sort}
@@ -96,7 +122,7 @@ export default function MatchPanel(props: Props) {
                 key={m.roomid}
                 m={m}
                 view={view}
-                pid={player?.id ?? null}
+                accounts={player?.accounts ?? null}
                 onSelectPlayer={props.onSelectPlayer}
                 onDelete={props.onDelete}
                 onRestore={props.onRestore}
