@@ -9,16 +9,24 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
   const [event, setEvent] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
   const [report, setReport] = useState<AddReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const busy = progress !== null && !report;
 
   async function onAdd() {
     setReport(null);
+    setError(null);
     setProgress("Starting…");
-    const r = await addReplays(text, event, (done, total) =>
-      setProgress(`Adding ${Math.min(done + 1, total)}/${total}…`),
-    );
-    setReport(r);
-    setProgress(null);
+    // En cas d'erreur, la fenêtre redevient utilisable (pas de relance auto : une partie a pu être ajoutée).
+    try {
+      const r = await addReplays(text, event, (done, total) =>
+        setProgress(`Adding ${Math.min(done + 1, total)}/${total}…`),
+      );
+      setReport(r);
+    } catch (e) {
+      setError(`Failed: ${(e as Error).message}`);
+    } finally {
+      setProgress(null);
+    }
   }
 
   const c = report?.counts;
@@ -56,6 +64,7 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
           autoFocus
         />
         {progress && <p className="meta">{progress}</p>}
+        {error && <p>{error}</p>}
         {report && (
           <div className="report">
             <p>{summary || "No replay link found."}</p>

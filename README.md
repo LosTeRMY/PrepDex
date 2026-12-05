@@ -48,7 +48,7 @@ The extension is not on the Chrome Web Store, so you load it manually. All you n
 
 ## Development
 
-Requires Node.js 20+. Stack: React 19, TypeScript, Vite + [CRXJS](https://crxjs.dev), Manifest V3.
+Requires Node.js 20.19+ or 22.12+ (needed by Vite 8). Stack: React 19, TypeScript, Vite + [CRXJS](https://crxjs.dev), Manifest V3.
 
 ```sh
 git clone https://github.com/LosTeRMY/smogtours-watch.git

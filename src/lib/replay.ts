@@ -1,0 +1,25 @@
+// Récupération d'un replay, partagée par le service worker (fin de match) et la bibliothèque (ajout manuel).
+
+import { REPLAY_BASE, parseReplay } from "./protocol";
+import type { Match } from "./types";
+
+const TIMEOUT_MS = 15_000; // un serveur muet ne doit pas bloquer la file d'attente
+
+// Télécharge et lit le replay <id> ("smogtours-gen4ou-123", "gen9ou-456"…).
+// Renvoie les champs à enregistrer dans la fiche (status "saved").
+// Lève une erreur si le replay n'existe pas (encore), en cas de délai dépassé ou d'erreur réseau.
+export async function fetchReplay(id: string): Promise<Partial<Match>> {
+  const res = await fetch(`${REPLAY_BASE}/${id}.json`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`replay not found (${res.status})`);
+  const r = parseReplay(await res.json());
+  return {
+    ...r,
+    startedAt: r.startedAt ?? undefined,
+    format: r.format ?? undefined,
+    replayUrl: `${REPLAY_BASE}/${id}`,
+    status: "saved",
+  };
+}

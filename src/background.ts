@@ -6,20 +6,15 @@
 //   disparaît du roomlist      -> "ended", on cherche le replay
 //   replay trouvé              -> "saved"  /  pas trouvé après les relances -> "missing"
 
-import {
-  SERVER_URL,
-  CLIENT_URL,
-  REPLAY_BASE,
-  formatOf,
-  replayIdOf,
-  parseReplay,
-} from "./lib/protocol";
+import { SERVER_URL, CLIENT_URL, formatOf, replayIdOf } from "./lib/protocol";
+import { fetchReplay } from "./lib/replay";
 import {
   getMatch,
   saveMatch,
   clearMatches,
   allMatches,
   deleteMatch,
+  libraryChanged,
 } from "./lib/db";
 import { DEFAULT_SETTINGS, getSettings, type Status } from "./shared/settings";
 
@@ -42,11 +37,14 @@ interface State {
 
 // ---------- journal ----------
 let logBuf: string[] | null = null;
+let logLoad: Promise<string[]> | null = null; // lecture partagée : deux appels simultanés reçoivent le même tableau
 let logTimer: ReturnType<typeof setTimeout> | undefined;
 async function log(...parts: unknown[]) {
   const line = `${new Date().toLocaleTimeString("fr-FR")} ${parts.join(" ")}`;
   console.log("[smogtours-watch]", line);
-  logBuf ??= ((await chrome.storage.local.get("log")).log as string[]) || [];
+  logBuf ??= await (logLoad ??= chrome.storage.local
+    .get("log")
+    .then((r) => (r.log as string[]) || []));
   logBuf.push(line);
   logBuf.splice(0, logBuf.length - LOG_MAX);
   clearTimeout(logTimer);
@@ -60,13 +58,13 @@ async function getState(): Promise<State> {
 }
 const saveState = (state: State) => chrome.storage.local.set({ state });
 const setStatus = (status: Status) => chrome.storage.local.set({ status });
-const libraryChanged = () => chrome.storage.local.set({ dbRev: Date.now() });
 
 // Une seule opération sur l'état à la fois.
 let chain: Promise<unknown> = Promise.resolve();
 function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   const run = chain.then(fn);
-  chain = run.catch((e) => log("error", e?.message || e));
+  // La file reste utilisable même si l'écriture du journal échoue.
+  chain = run.catch((e) => log("error", e?.message || e)).catch(() => {});
   return run;
 }
 
@@ -96,8 +94,7 @@ function connect() {
     ws = null;
     clearInterval(pollTimer);
     pollTimer = undefined;
-    waiter?.reject(new Error("disconnected"));
-    waiter = null;
+    cancelWaiter("disconnected");
     setStatus({ connected: false });
     setTimeout(ensureRunning, 5000);
   };
@@ -121,12 +118,23 @@ function onMessage(data: string) {
   }
 }
 
+// Annule la requête en cours (déconnexion, pause) avec son minuteur.
+function cancelWaiter(reason: string) {
+  if (!waiter) return;
+  clearTimeout(waiter.timer);
+  waiter.reject(new Error(reason));
+  waiter = null;
+}
+
 // Une requête à la fois : les réponses du serveur ne disent pas à quel tier elles correspondent.
+// Sans réponse à temps, on ferme la connexion (reconnexion 5 s plus tard) : une réponse tardive
+// serait sinon prise pour celle du tier suivant, qui paraîtrait vide et verrait ses matchs « terminés ».
 function queryRoomlist(tier: string): Promise<Record<string, RoomInfo>> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
-      waiter = null;
+      if (waiter?.timer === timer) waiter = null;
       reject(new Error("no response"));
+      ws?.close();
     }, TIMEOUT_MS);
     waiter = { resolve, reject, timer };
     ws!.send(`|/cmd roomlist ${tier}`);
@@ -134,8 +142,11 @@ function queryRoomlist(tier: string): Promise<Record<string, RoomInfo>> {
 }
 
 // ---------- sondage ----------
+// Au plus un sondage en attente : si le serveur est lent, les sondages ne s'empilent pas.
+let pollQueued: Promise<void> | null = null;
 function poll() {
-  return exclusive(async () => {
+  return (pollQueued ??= exclusive(async () => {
+    pollQueued = null;
     const settings = await getSettings();
     if (!settings.enabled) return; // en pause : on ne touche à rien
     const state = await getState();
@@ -145,6 +156,7 @@ function poll() {
     const checked = new Set<string>(); // tiers dont on a bien reçu la liste
     if (ws?.readyState === WebSocket.OPEN) {
       for (const tier of settings.tiers) {
+        if (ws?.readyState !== WebSocket.OPEN) break; // connexion fermée (délai dépassé)
         try {
           for (const [roomid, info] of Object.entries(
             await queryRoomlist(tier),
@@ -202,7 +214,7 @@ function poll() {
       });
     }
     if (changed) libraryChanged();
-  });
+  }));
 }
 
 // ---------- replays ----------
@@ -216,7 +228,7 @@ async function fetchPendingReplays(state: State): Promise<boolean> {
       remaining.push(job);
       continue;
     }
-    if (await fetchReplay(job.roomid)) {
+    if (await tryFetchReplay(job.roomid)) {
       changed = true;
       continue;
     }
@@ -234,19 +246,11 @@ async function fetchPendingReplays(state: State): Promise<boolean> {
   return changed;
 }
 
-async function fetchReplay(roomid: string): Promise<boolean> {
+// Échec (pas encore en ligne, délai dépassé…) : false, la relance suivante est programmée.
+async function tryFetchReplay(roomid: string): Promise<boolean> {
   const id = replayIdOf(roomid);
   try {
-    const res = await fetch(`${REPLAY_BASE}/${id}.json`, { cache: "no-store" });
-    if (!res.ok) return false;
-    const r = parseReplay(await res.json());
-    await saveMatch(roomid, {
-      ...r,
-      startedAt: r.startedAt ?? undefined,
-      format: r.format ?? undefined,
-      replayUrl: `${REPLAY_BASE}/${id}`,
-      status: "saved",
-    });
+    await saveMatch(roomid, await fetchReplay(id));
     log("replay", id);
     return true;
   } catch (e) {
@@ -276,13 +280,17 @@ chrome.notifications.onClicked.addListener((id) => {
 // Un match en corbeille garde sa fiche (deletedAt) : la surveillance ne le recrée donc pas.
 // La corbeille est vidée à la fermeture de la bibliothèque (et au démarrage, par sécurité) :
 // on supprime la fiche et on l'oublie aussi dans state, pour qu'aucun sondage ne la recrée.
+// Un match encore en cours reste en corbeille jusqu'à une purge après sa fin : supprimé maintenant,
+// il serait recréé au sondage suivant puisqu'il est toujours dans le roomlist.
 function purgeTrash() {
   return exclusive(async () => {
-    const old = (await allMatches()).filter((m) => m.deletedAt);
+    const state = await getState();
+    const old = (await allMatches()).filter(
+      (m) => m.deletedAt && !state.live[m.roomid],
+    );
     if (!old.length) return;
     const ids = new Set(old.map((m) => m.roomid));
     for (const id of ids) await deleteMatch(id);
-    const state = await getState();
     for (const id of ids) delete state.live[id];
     state.pending = state.pending.filter((j) => !ids.has(j.roomid));
     await saveState(state);
@@ -309,8 +317,7 @@ async function pause() {
     ws = null;
     w.onclose = null; // pas de reconnexion automatique
     w.close();
-    waiter?.reject(new Error("paused"));
-    waiter = null;
+    cancelWaiter("paused");
     log("paused");
   }
   const status =

@@ -5,7 +5,7 @@ import { useStorage } from "../shared/storage";
 
 function ago(ts: number | undefined, now: number): string {
   if (!ts) return "never";
-  const s = Math.round((now - ts) / 1000);
+  const s = Math.max(0, Math.round((now - ts) / 1000)); // sondage plus récent que l'horloge affichée
   return s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
 }
 

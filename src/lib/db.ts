@@ -55,10 +55,24 @@ async function tx<T>(
     t.oncomplete = resolve;
     t.onerror = t.onabort = () => reject(t.error);
   });
-  const result = await fn(t.objectStore(store));
+  let result: T;
+  try {
+    result = await fn(t.objectStore(store));
+  } catch (e) {
+    // Erreur en cours de route (ex. fiche invalide à l'import) : on annule tout, rien n'est écrit.
+    try {
+      t.abort();
+    } catch {}
+    await done.catch(() => {});
+    throw e;
+  }
   await done;
   return result;
 }
+
+// Signale à la bibliothèque (useMatches) que la base a changé : à appeler après chaque écriture.
+export const libraryChanged = () =>
+  chrome.storage.local.set({ dbRev: Date.now() });
 
 // Pseudos normalisés du match, pour l'index "ids".
 const idsOf = (m: Partial<Match>) => [m.p1, m.p2].filter(Boolean).map(toID);

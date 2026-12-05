@@ -8,8 +8,13 @@ export default function RefreshButton({ disabled }: { disabled: boolean }) {
 
   async function refresh() {
     setBusy(true);
-    await chrome.runtime.sendMessage({ type: "pollNow" });
-    setBusy(false);
+    try {
+      await chrome.runtime.sendMessage({ type: "pollNow" });
+    } catch {
+      // service worker injoignable : on rend juste le bouton à nouveau cliquable
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

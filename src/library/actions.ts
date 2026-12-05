@@ -7,20 +7,14 @@ import {
   deleteGroup,
   getMatch,
   importMatches,
+  libraryChanged,
   putGroup,
   saveMatch,
 } from "../lib/db";
-import {
-  REPLAY_BASE,
-  parseReplay,
-  replayIdFromInput,
-  roomidOfReplay,
-} from "../lib/protocol";
+import { replayIdFromInput, roomidOfReplay } from "../lib/protocol";
+import { fetchReplay } from "../lib/replay";
 import type { Match, Player, PlayerGroup } from "../lib/types";
 import { eventsOf } from "./data";
-
-// Prévient les autres pages (et le popup) qu'un match a changé.
-const notifyChange = () => chrome.storage.local.set({ dbRev: Date.now() });
 
 // Met un match à la corbeille (date) ou le restaure (null).
 export async function setDeleted(
@@ -28,7 +22,7 @@ export async function setDeleted(
   deletedAt: number | null,
 ): Promise<void> {
   await saveMatch(roomid, { deletedAt });
-  await notifyChange();
+  await libraryChanged();
 }
 
 // ---------- ajout de replays (un lien par ligne) et événements ----------
@@ -76,16 +70,11 @@ async function addOne(
     return { outcome: "updated" };
   }
 
-  const res = await fetch(`${REPLAY_BASE}/${id}.json`, { cache: "no-store" });
-  if (!res.ok)
-    return { outcome: "notFound", reason: `replay not found (${res.status})` };
-  const r = parseReplay(await res.json());
+  const replay = await fetchReplay(id); // introuvable : l'erreur devient « notFound » dans addReplays
   await saveMatch(roomid, {
-    ...r,
-    startedAt: r.startedAt ?? cur?.startedAt ?? r.endedAt,
-    format: r.format ?? undefined,
-    replayUrl: `${REPLAY_BASE}/${id}`,
-    status: "saved",
+    ...replay,
+    startedAt:
+      replay.startedAt ?? cur?.startedAt ?? replay.endedAt ?? undefined,
     deletedAt: null,
     event: cur?.event || event,
   });
@@ -136,7 +125,7 @@ export async function addReplays(
     done++;
   }
   onProgress(done, ids.size);
-  await notifyChange();
+  await libraryChanged();
   return report;
 }
 
@@ -146,7 +135,7 @@ export async function setMatchEvent(
   text: string,
 ): Promise<void> {
   await saveMatch(roomid, { event: await resolveEvent(text) });
-  await notifyChange();
+  await libraryChanged();
 }
 
 // ---------- regroupements de comptes ----------
@@ -168,7 +157,7 @@ export async function renamePlayer(
   const clean = name.trim();
   if (!clean) return "The name cannot be empty.";
   await putGroup({ ...groupFor(p), name: clean });
-  await notifyChange();
+  await libraryChanged();
   return null;
 }
 
@@ -183,7 +172,7 @@ export async function linkToPlayer(
   g.accounts = [...new Set([...g.accounts, ...source.accounts])];
   await putGroup(g);
   if (source.grouped) await deleteGroup(source.id);
-  await notifyChange();
+  await libraryChanged();
 }
 
 // Retire un compte du regroupement ; sans compte, le regroupement est supprimé.
@@ -192,7 +181,7 @@ export async function unlinkAccount(p: Player, account: string): Promise<void> {
   const accounts = p.accounts.filter((a) => a !== account);
   if (accounts.length) await putGroup({ id: p.id, name: p.name, accounts });
   else await deleteGroup(p.id);
-  await notifyChange();
+  await libraryChanged();
 }
 
 // Télécharge un JSON de toute la bibliothèque (la corbeille n'est pas exportée).
@@ -233,7 +222,7 @@ export async function importLibrary(
   );
   await importMatches(toPut);
   if (Array.isArray(data.players)) await importGroups(data.players);
-  await notifyChange();
+  await libraryChanged();
   return toPut.length;
 }
 
