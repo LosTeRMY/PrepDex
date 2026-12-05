@@ -12,7 +12,7 @@ import {
 } from "./data";
 import { setDeleted } from "./actions";
 import { useMatches } from "./useMatches";
-import { useFixedWindowSize } from "./useFixedWindowSize";
+import { useInitialWindowSize } from "./useInitialWindowSize";
 import TopBar from "./TopBar";
 import PlayerList from "./PlayerList";
 import MatchPanel from "./MatchPanel";
@@ -20,7 +20,7 @@ import ScoutPanel from "./ScoutPanel";
 import type { View } from "./MatchRow";
 
 export default function Library() {
-  useFixedWindowSize();
+  useInitialWindowSize();
   const { matches, trash, groups, reload } = useMatches();
 
   // État de la vue

@@ -360,8 +360,8 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.settings) ensureRunning();
 });
 
-// Bibliothèque : une seule fenêtre dédiée. La taille exacte (1100 × 620 de contenu)
-// est corrigée par la bibliothèque une fois la fenêtre ouverte (useFixedWindowSize).
+// Bibliothèque : une seule fenêtre dédiée, redimensionnable. Ouverte en 1366 × 768 ; la bibliothèque
+// la ramène à l'écran disponible s'il est plus petit (useInitialWindowSize).
 async function openLibrary() {
   const url = chrome.runtime.getURL("library.html");
   const wins = await chrome.windows.getAll({
@@ -380,8 +380,8 @@ async function openLibrary() {
   const win = await chrome.windows.create({
     url,
     type: "popup",
-    width: 1100,
-    height: 620,
+    width: 1366,
+    height: 768,
   });
   await chrome.storage.session.set({ libWindowId: win?.id });
 }
