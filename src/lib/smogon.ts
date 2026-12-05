@@ -88,13 +88,18 @@ export class SmogonCheckError extends Error {
   }
 }
 
-async function fetchPage(url: string): Promise<string> {
+// Télécharge une page de Smogon ; url = adresse finale (Smogon redirige « /forums/forums/944/ » vers son nom).
+export async function fetchSmogon(
+  url: string,
+): Promise<{ html: string; url: string }> {
   const r = await fetch(url, { credentials: "include" });
   if (!r.ok) throw new Error(`Smogon answered ${r.status}`);
   const html = await r.text();
   if (html.includes("forum_gate=")) throw new SmogonCheckError();
-  return html;
+  return { html, url: r.url || url };
 }
+
+const fetchPage = async (url: string) => (await fetchSmogon(url)).html;
 
 // Lit toutes les pages du topic, une par une, et renvoie ses replays (tous formats, sans doublons).
 export async function fetchThreadReplays(

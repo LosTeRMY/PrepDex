@@ -19,8 +19,9 @@ import {
   type AddReport,
 } from "./actions";
 import { CheckIcon } from "./icons";
+import TournamentSearch from "./TournamentSearch";
 
-type Mode = "link" | "thread";
+type Mode = "link" | "thread" | "tournaments";
 const SMOGON_FORUMS = `${SMOGON_BASE}/forums/`;
 
 export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
@@ -35,7 +36,8 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [needsCheck, setNeedsCheck] = useState(false);
   const [moved, setMoved] = useState(0); // replays déplacés dans l'événement demandé, après confirmation
-  const busy = progress !== null;
+  const [scanBusy, setScanBusy] = useState(false); // recherche de tournois en cours
+  const busy = progress !== null || scanBusy;
 
   const threadUrl = threadUrlFromInput(threadText);
   const wanted = tier.trim().toLowerCase();
@@ -174,7 +176,16 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
             disabled={busy}>
             From thread
           </button>
+          <button
+            type="button"
+            className={mode === "tournaments" ? "active" : ""}
+            onClick={() => switchMode("tournaments")}
+            disabled={busy}>
+            From tournaments
+          </button>
         </div>
+
+        {mode === "tournaments" && <TournamentSearch onBusy={setScanBusy} />}
 
         {mode === "thread" && (
           <>
@@ -246,7 +257,7 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
 
         {/* Nom d'événement, choisi par l'utilisateur (vide par défaut ; le titre du topic est souvent long).
             From thread : affiché une fois les replays trouvés, juste avant « Add ». */}
-        {(mode === "link" || thread) && (
+        {(mode === "link" || (mode === "thread" && thread)) && (
           <label className="field">
             <span className="field-label">Save as event (optional)</span>
             <input
@@ -311,7 +322,12 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <div className="dialog-actions">
-          {report ? (
+          {mode === "tournaments" ? (
+            // Étape 2b : recherche seule, l'ajout viendra avec l'écran définitif
+            <button type="button" onClick={onClose} disabled={busy}>
+              Close
+            </button>
+          ) : report ? (
             // Ajout terminé : un seul bouton, pour fermer
             <button type="button" className="primary" onClick={onClose}>
               Done

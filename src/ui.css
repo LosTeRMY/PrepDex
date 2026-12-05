@@ -169,6 +169,11 @@ tbody tr .del:hover { opacity: 1; }
 .thread-count { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--text); }
 .thread-count svg { width: 16px; height: 16px; color: var(--accent); }
 .thread-title { color: var(--text); }
+/* Recherche de tournois (provisoire, étape 2b) */
+.tier-fixed { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+.tournament-list { display: flex; flex-direction: column; gap: 4px; }
+.tournament-list summary { cursor: pointer; padding: 4px 0; }
+.tournament-list ul { margin: 2px 0 6px; padding-left: 18px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field-label { font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
 .tag { height: auto; font-size: var(--fs-label); padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); text-decoration: none; border: 0; }
