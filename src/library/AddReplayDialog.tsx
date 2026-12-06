@@ -3,7 +3,7 @@
 // - From thread : l'adresse d'un topic Smogon, dont on lit toutes les pages pour y trouver les replays du tier choisi.
 // Événement facultatif, progression puis bilan. Interface provisoire : sera refaite avec la maquette.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   fetchThreadReplays,
   formatOfReplayId,
@@ -15,11 +15,12 @@ import {
 import {
   addReplays,
   addThreadReplays,
+  addTournamentReplays,
   moveToEvent,
   type AddReport,
 } from "./actions";
 import { CheckIcon } from "./icons";
-import TournamentSearch from "./TournamentSearch";
+import TournamentSearch, { type TournamentBatch } from "./TournamentSearch";
 
 type Mode = "link" | "thread" | "tournaments";
 const SMOGON_FORUMS = `${SMOGON_BASE}/forums/`;
@@ -38,6 +39,9 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
   const [moved, setMoved] = useState(0); // replays déplacés dans l'événement demandé, après confirmation
   const [scanBusy, setScanBusy] = useState(false); // recherche de tournois en cours
   const busy = progress !== null || scanBusy;
+  const [batches, setBatches] = useState<TournamentBatch[]>([]); // tournois cochés (From tournaments)
+  const onSelection = useCallback((b: TournamentBatch[]) => setBatches(b), []);
+  const batchCount = new Set(batches.flatMap((b) => b.ids)).size;
 
   const threadUrl = threadUrlFromInput(threadText);
   const wanted = tier.trim().toLowerCase();
@@ -87,7 +91,9 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
       setReport(
         mode === "link"
           ? await addReplays(text, event, onProgress)
-          : await addThreadReplays(threadIds, event, onProgress),
+          : mode === "thread"
+            ? await addThreadReplays(threadIds, event, onProgress)
+            : await addTournamentReplays(batches, onProgress),
       ),
     );
 
@@ -101,15 +107,16 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
     otherList.length > 2
       ? `${otherList.slice(0, 2).join(", ")} and ${otherList.length - 2} other${otherList.length > 3 ? "s" : ""}`
       : otherList.join(", ");
-  // Déplacement confirmé : les replays rejoignent l'événement demandé.
+  // Déplacement confirmé : chaque replay rejoint l'événement demandé pour lui (un par tournoi).
+  const moveTarget = report?.event ?? "their tournaments";
   const onMove = () =>
     run(async () => {
       const r = report!;
       setProgress("Moving…");
-      await moveToEvent(
-        r.otherEvents.map((o) => o.roomid),
-        r.event!,
-      );
+      const byTarget = new Map<string, string[]>();
+      for (const o of r.otherEvents)
+        byTarget.set(o.to, [...(byTarget.get(o.to) ?? []), o.roomid]);
+      for (const [to, roomids] of byTarget) await moveToEvent(roomids, to);
       setReport(r);
       setMoved(r.otherEvents.length);
     });
@@ -120,7 +127,7 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
       ? [
           c.added && `${plural(c.added, "replay")} added`,
           c.updated && `${plural(c.updated, "replay")} given the event`,
-          moved && `${plural(moved, "replay")} moved to ${report!.event}`,
+          moved && `${plural(moved, "replay")} moved to ${moveTarget}`,
         ]
           .filter(Boolean)
           .join(" · ")
@@ -155,11 +162,18 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
     .map(([f, n]) => `${n} ${f || "unknown format"}`)
     .join(", ");
   const canAdd =
-    mode === "link" ? !!text.trim() : !!thread && threadIds.length > 0;
+    mode === "link"
+      ? !!text.trim()
+      : mode === "thread"
+        ? !!thread && threadIds.length > 0
+        : batchCount > 0;
 
   return (
-    <div className="overlay" onClick={busy ? undefined : onClose}>
-      <div className="dialog" onClick={(e) => e.stopPropagation()}>
+    // Un clic à côté ne ferme pas la fenêtre (on y saisit des liens, des noms…) : seulement Close / Done
+    <div className="overlay">
+      <div
+        className={`dialog${mode === "tournaments" ? " wide" : ""}`}
+        onClick={(e) => e.stopPropagation()}>
         <h2>Add replays</h2>
         <div className="mode-tabs">
           <button
@@ -185,7 +199,14 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        {mode === "tournaments" && <TournamentSearch onBusy={setScanBusy} />}
+        {mode === "tournaments" && (
+          <TournamentSearch
+            disabled={progress !== null}
+            refresh={report}
+            onBusy={setScanBusy}
+            onSelection={onSelection}
+          />
+        )}
 
         {mode === "thread" && (
           <>
@@ -297,11 +318,11 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
             </p>
             {details && <p className="meta">{details}</p>}
             {/* Replays déjà dans un autre événement : déplacés seulement sur confirmation */}
-            {!moved && report.event && report.otherEvents.length > 0 && (
+            {!moved && report.otherEvents.length > 0 && (
               <div>
                 <button type="button" onClick={onMove} disabled={busy}>
                   Move {report.otherEvents.length > 1 ? "them" : "it"} to{" "}
-                  {report.event}
+                  {moveTarget}
                 </button>
               </div>
             )}
@@ -322,12 +343,7 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <div className="dialog-actions">
-          {mode === "tournaments" ? (
-            // Étape 2b : recherche seule, l'ajout viendra avec l'écran définitif
-            <button type="button" onClick={onClose} disabled={busy}>
-              Close
-            </button>
-          ) : report ? (
+          {report ? (
             // Ajout terminé : un seul bouton, pour fermer
             <button type="button" className="primary" onClick={onClose}>
               Done
@@ -344,7 +360,9 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
                 disabled={busy || !canAdd}>
                 {mode === "thread" && thread
                   ? `Add ${plural(threadIds.length, "replay")}`
-                  : "Add"}
+                  : mode === "tournaments" && batchCount
+                    ? `Add ${plural(batchCount, "replay")} (${plural(batches.length, "tournament")})`
+                    : "Add"}
               </button>
             </>
           )}

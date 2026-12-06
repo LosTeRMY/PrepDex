@@ -4,7 +4,7 @@
 import { toID } from "../lib/protocol";
 import type { Match, Player, PlayerGroup } from "../lib/types";
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = 15; // matchs par page (All matches, vue joueur, corbeille)
 
 export type PlayerSort = "az" | "count" | "recent";
 export type MatchSort = "date" | "opp" | "tier";

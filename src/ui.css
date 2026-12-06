@@ -169,11 +169,25 @@ tbody tr .del:hover { opacity: 1; }
 .thread-count { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--text); }
 .thread-count svg { width: 16px; height: 16px; color: var(--accent); }
 .thread-title { color: var(--text); }
-/* Recherche de tournois (provisoire, étape 2b) */
+/* Recherche de tournois (From tournaments) : une ligne par tournoi, nom d'événement modifiable */
+.dialog.wide { width: 760px; }
 .tier-fixed { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
-.tournament-list { display: flex; flex-direction: column; gap: 4px; }
-.tournament-list summary { cursor: pointer; padding: 4px 0; }
-.tournament-list ul { margin: 2px 0 6px; padding-left: 18px; }
+.tournament-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; }
+.tournament { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.tournament:last-child { border-bottom: 0; }
+.tournament.off { opacity: .5; }
+/* Colonnes fixes : case, nom, année, replays, déjà dans la bibliothèque, topics */
+.tournament-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 40px 90px 100px 80px; align-items: center; gap: 10px; min-height: 30px; }
+.tournament-row .num { text-align: right; }
+.tournament-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tournament-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.tournament-name .del { margin-left: 0; }
+.tournament:hover .del { opacity: .25; }
+.tournament .del:hover { opacity: 1; }
+input.tournament-name { height: 28px; }
+
+.tournament-row .linkbtn { justify-self: start; font-size: var(--fs-label); }
+.tournament-topics { margin: 6px 0 2px; padding-left: 26px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field-label { font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
 .tag { height: auto; font-size: var(--fs-label); padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); text-decoration: none; border: 0; }

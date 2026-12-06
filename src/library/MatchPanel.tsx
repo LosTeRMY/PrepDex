@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import type { Match, Player } from "../lib/types";
+import CopyLinksButton from "./CopyLinksButton";
 import { paginate, recordOf, type MatchSort } from "./data";
 import MatchRow, { type View } from "./MatchRow";
 import Pager from "./Pager";
@@ -85,6 +86,12 @@ export default function MatchPanel(props: Props) {
             <button type="button" onClick={props.onScout}>
               Scouting
             </button>
+          )}
+          {view !== "trash" && (
+            <>
+              <CopyLinksButton list={pg.rows} scope="page" />
+              <CopyLinksButton list={list} scope="all" />
+            </>
           )}
           <TierEventFilters {...props} />
           <select

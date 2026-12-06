@@ -43,8 +43,9 @@ export type AddOutcome =
 export interface AddReport {
   counts: Record<AddOutcome, number>;
   issues: { line: string; reason: string }[]; // lignes à vérifier
-  event: string | null; // événement demandé (orthographe retenue)
-  otherEvents: { roomid: string; event: string }[]; // replays déjà dans un autre événement
+  event: string | null; // événement demandé (orthographe retenue) ; null si vide ou s'il y en a plusieurs
+  // Replays déjà dans un autre événement (event) que celui demandé (to) : déplacés seulement sur confirmation
+  otherEvents: { roomid: string; event: string; to: string }[];
 }
 
 type AddResult = {
@@ -122,7 +123,11 @@ export async function addReplays(
     }
   }
 
-  await addIds(ids, eventText, report, onProgress);
+  await addEntries(
+    [...ids].map(([id, line]) => ({ id, line, eventText })),
+    report,
+    onProgress,
+  );
   return report;
 }
 
@@ -132,31 +137,48 @@ export async function addThreadReplays(
   eventText: string,
   onProgress: (done: number, total: number) => void,
 ): Promise<AddReport> {
+  return addTournamentReplays([{ ids: replayIds, eventText }], onProgress);
+}
+
+// Ajoute les replays de plusieurs tournois, chacun sous son propre événement.
+// Un replay présent dans deux tournois n'est ajouté qu'une fois (au premier).
+export async function addTournamentReplays(
+  batches: { ids: string[]; eventText: string }[],
+  onProgress: (done: number, total: number) => void,
+): Promise<AddReport> {
   const report = emptyReport();
-  const ids = new Map(
-    replayIds.map((id) => [id, `${REPLAY_BASE}/${id}`] as const),
+  const seen = new Set<string>();
+  const entries = batches.flatMap(({ ids, eventText }) =>
+    ids
+      .filter((id) => !seen.has(id) && seen.add(id))
+      .map((id) => ({ id, line: `${REPLAY_BASE}/${id}`, eventText })),
   );
-  await addIds(ids, eventText, report, onProgress);
+  await addEntries(entries, report, onProgress);
   return report;
 }
 
 const PARALLEL = 8; // replays téléchargés en même temps
 
-// Ajoute les replays (id -> ligne d'origine) par lots de PARALLEL, et complète le bilan.
-async function addIds(
-  ids: Map<string, string>,
-  eventText: string,
+// Ajoute les replays (avec leur ligne d'origine et leur événement) par lots de PARALLEL, et complète le bilan.
+async function addEntries(
+  entries: { id: string; line: string; eventText: string }[],
   report: AddReport,
   onProgress: (done: number, total: number) => void,
 ): Promise<void> {
-  const event = await resolveEvent(eventText);
-  report.event = event;
-  const queue = [...ids];
+  // Orthographe retenue de chaque nom d'événement saisi
+  const events = new Map<string, string | null>();
+  for (const { eventText } of entries)
+    if (!events.has(eventText))
+      events.set(eventText, await resolveEvent(eventText));
+  const distinct = new Set(events.values());
+  report.event = distinct.size === 1 ? [...distinct][0] : null;
+  const queue = [...entries];
   let done = 0;
-  onProgress(0, ids.size);
+  onProgress(0, entries.length);
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
-      const [id, line] = next;
+      const { id, line } = next;
+      const event = events.get(next.eventText) ?? null;
       let res: AddResult;
       try {
         res = await addOne(id, event);
@@ -165,8 +187,9 @@ async function addIds(
       }
       report.counts[res.outcome]++;
       if (res.reason) report.issues.push({ line, reason: res.reason });
-      if (res.other) report.otherEvents.push(res.other);
-      onProgress(++done, ids.size);
+      if (res.other && event)
+        report.otherEvents.push({ ...res.other, to: event });
+      onProgress(++done, entries.length);
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));

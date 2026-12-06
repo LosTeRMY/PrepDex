@@ -1,18 +1,54 @@
-// Onglet « From tournaments » de Add replays (étape 2b, provisoire) : lance la recherche des tournois
-// DPP OU sur le forum Smogon et affiche le résultat brut, pour vérifier le moteur avant de faire l'écran
-// définitif (cases à cocher, noms d'événement, ajout).
+// Onglet « From tournaments » de Add replays : recherche des tournois DPP OU sur le forum Smogon,
+// puis liste par tournoi à cocher. Chaque tournoi est ajouté sous son propre nom d'événement
+// (le nom du tournoi, modifiable). L'ajout lui-même (bouton Add, bilan) est fait par AddReplayDialog.
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { allMatches } from "../lib/db";
+import { roomidOfReplay } from "../lib/protocol";
 import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
-import { scanTournaments, type ScanResult } from "./tournaments";
+import type { Match } from "../lib/types";
+import { PencilIcon } from "./icons";
+import {
+  scanTournaments,
+  type FoundGroup,
+  type ScanResult,
+} from "./tournaments";
 
 const FROM_YEAR = 2022;
 const TIER = "gen4ou";
 
+export interface TournamentBatch {
+  ids: string[];
+  eventText: string;
+}
+
+// Matchs déjà dans la bibliothèque (enregistrés, pas à la corbeille)
+async function libraryRoomids(): Promise<Set<string>> {
+  const all = (await allMatches()) as Match[];
+  return new Set(
+    all
+      .filter((m) => m.status === "saved" && !m.deletedAt)
+      .map((m) => m.roomid),
+  );
+}
+
+const toggle = <T,>(set: Set<T>, v: T) => {
+  const next = new Set(set);
+  if (next.has(v)) next.delete(v);
+  else next.add(v);
+  return next;
+};
+
 export default function TournamentSearch({
+  disabled,
+  refresh,
   onBusy,
+  onSelection,
 }: {
+  disabled: boolean;
+  refresh: unknown; // change après un ajout : on recompte ce qui est déjà dans la bibliothèque
   onBusy: (busy: boolean) => void;
+  onSelection: (batches: TournamentBatch[]) => void;
 }) {
   const now = new Date().getFullYear();
   const years = Array.from({ length: now - FROM_YEAR + 1 }, (_, i) => now - i);
@@ -21,15 +57,29 @@ export default function TournamentSearch({
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsCheck, setNeedsCheck] = useState(false);
-  const [seconds, setSeconds] = useState(0);
+  // Choix de l'utilisateur, par tournoi (clé) et par topic (id)
+  const [off, setOff] = useState<Set<string>>(new Set()); // tournois décochés
+  const [offThreads, setOffThreads] = useState<Set<number>>(new Set()); // topics décochés
+  const [names, setNames] = useState<Map<string, string>>(new Map()); // noms d'événement modifiés
+  const [open, setOpen] = useState<Set<string>>(new Set()); // tournois dépliés
+  const [library, setLibrary] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<string | null>(null); // tournoi dont on renomme l'événement
+  const cancelEdit = useRef(false);
+
+  useEffect(() => {
+    libraryRoomids().then(setLibrary);
+  }, [refresh, result]);
 
   async function onSearch() {
     setResult(null);
     setError(null);
     setNeedsCheck(false);
+    setOff(new Set());
+    setOffThreads(new Set());
+    setNames(new Map());
+    setOpen(new Set());
     setProgress("Starting…");
     onBusy(true);
-    const start = Date.now();
     try {
       setResult(
         await scanTournaments(
@@ -37,7 +87,6 @@ export default function TournamentSearch({
           setProgress,
         ),
       );
-      setSeconds(Math.round((Date.now() - start) / 1000));
     } catch (e) {
       if (e instanceof SmogonCheckError) setNeedsCheck(true);
       else setError(`Failed: ${(e as Error).message}`);
@@ -47,30 +96,31 @@ export default function TournamentSearch({
     }
   }
 
-  const busy = progress !== null;
-  // Total sans doublons (un même replay peut être posté dans deux tournois)
-  const total = new Set(result?.groups.flatMap((g) => g.ids)).size;
+  // Replays d'un tournoi : ceux de ses topics cochés, sans doublons
+  const idsOf = (g: FoundGroup, offT: Set<number>) => [
+    ...new Set(
+      g.threads.filter((t) => !offT.has(t.thread.id)).flatMap((t) => t.ids),
+    ),
+  ];
+  const nameOf = (g: FoundGroup) => names.get(g.key) ?? g.name;
 
-  // Provisoire (étape 2b) : résultat complet en fichier JSON, pour le comparer à Replay Bank
-  function onDownload() {
-    const data = result!.groups.map((g) => ({
-      name: g.name,
-      year: g.year,
-      threads: g.threads.map(({ thread, ids }) => ({
-        title: thread.title,
-        url: thread.url,
-        source: thread.source,
-        ids,
-      })),
-    }));
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }),
-    );
-    a.download = "tournaments-scan.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
+  // Sélection transmise à la fenêtre (bouton Add)
+  const batches = useMemo<TournamentBatch[]>(
+    () =>
+      (result?.groups ?? [])
+        .filter((g) => !off.has(g.key))
+        .map((g) => ({
+          ids: idsOf(g, offThreads),
+          eventText: names.get(g.key) ?? g.name,
+        }))
+        .filter((b) => b.ids.length),
+    [result, off, offThreads, names],
+  );
+  useEffect(() => onSelection(batches), [batches, onSelection]);
+
+  const busy = progress !== null || disabled;
+  const groups = result?.groups ?? [];
+  const total = new Set(groups.flatMap((g) => g.ids)).size;
 
   return (
     <>
@@ -91,10 +141,12 @@ export default function TournamentSearch({
           Search
         </button>
       </div>
-      <p className="meta">
-        Searches the Smogon tournament forums. The first search takes a few
-        minutes; the next ones only read what changed.
-      </p>
+      {!result && (
+        <p className="meta">
+          Searches the Smogon tournament forums. The first search takes a few
+          minutes; the next ones only read what changed.
+        </p>
+      )}
 
       {progress && <p className="meta">{progress}</p>}
       {needsCheck && (
@@ -115,52 +167,156 @@ export default function TournamentSearch({
 
       {result && (
         <>
-          <div
-            className={`thread-result${result.groups.length ? "" : " none"}`}>
+          <div className={`thread-result${groups.length ? "" : " none"}`}>
             <p className="thread-count">
-              {result.groups.length} tournaments · {total} {TIER} replays
+              {groups.length
+                ? `${groups.length} tournaments · ${total} ${TIER} replays`
+                : `No ${TIER} tournament found`}
             </p>
-            <p className="meta">
-              {seconds} s · {result.opened} topics read ·{" "}
-              <button type="button" className="linkbtn" onClick={onDownload}>
-                Download result (JSON)
-              </button>{" "}
-              {result.failed > 0 && ` · ${result.failed} topics unreadable`}
-            </p>
-            <p className="meta">
-              {result.sources
-                .map((s) =>
-                  s.error
-                    ? `${s.name}: ${s.error}`
-                    : `${s.name}: ${s.threads} topics (${s.pages} p.)`,
-                )
-                .join(" · ")}
-            </p>
+            {result.failed > 0 && (
+              <p className="meta">
+                {result.failed} topics could not be read (retried at the next
+                search).
+              </p>
+            )}
+            {result.sources.some((s) => s.error) && (
+              <p className="meta">
+                Not read:{" "}
+                {result.sources
+                  .filter((s) => s.error)
+                  .map((s) => s.name)
+                  .join(", ")}
+              </p>
+            )}
           </div>
-          <div className="tournament-list">
-            {result.groups.map((g) => (
-              <details key={g.key}>
-                <summary>
-                  <b>{g.name}</b> · {g.year} · {g.threads.length} topic
-                  {g.threads.length > 1 ? "s" : ""} · {g.ids.length} replays
-                </summary>
-                <ul>
-                  {g.threads.map(({ thread, ids }) => (
-                    <li key={thread.id} className="meta">
-                      <a
-                        className="link"
-                        href={thread.url}
-                        target="_blank"
-                        rel="noopener">
-                        {thread.title}
-                      </a>{" "}
-                      — {ids.length} · {thread.source}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ))}
-          </div>
+
+          {groups.length > 0 && (
+            <>
+              <p className="meta">
+                Each tournament is saved as its own event (name editable).{" "}
+                <button
+                  type="button"
+                  className="linkbtn"
+                  onClick={() => setOff(new Set())}
+                  disabled={busy}>
+                  Select all
+                </button>{" "}
+                ·{" "}
+                <button
+                  type="button"
+                  className="linkbtn"
+                  onClick={() => setOff(new Set(groups.map((g) => g.key)))}
+                  disabled={busy}>
+                  Select none
+                </button>
+              </p>
+              <div className="tournament-list">
+                {groups.map((g) => {
+                  const ids = idsOf(g, offThreads);
+                  const have = ids.filter((id) =>
+                    library.has(roomidOfReplay(id)),
+                  ).length;
+                  const checked = !off.has(g.key);
+                  const isOpen = open.has(g.key);
+                  return (
+                    <div
+                      key={g.key}
+                      className={`tournament${checked ? "" : " off"}`}>
+                      <div className="tournament-row">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => setOff(toggle(off, g.key))}
+                          disabled={busy}
+                          title="Add this tournament"
+                        />
+                        {/* Nom d'événement : texte, crayon au survol pour le modifier.
+                            Entrée ou clic ailleurs valide, Échap annule. */}
+                        {editing === g.key ? (
+                          <input
+                            className="tournament-name"
+                            defaultValue={nameOf(g)}
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                              if (e.key === "Escape") {
+                                cancelEdit.current = true;
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const value = e.currentTarget.value.trim();
+                              setEditing(null);
+                              if (cancelEdit.current)
+                                cancelEdit.current = false;
+                              else if (value)
+                                setNames(new Map(names).set(g.key, value));
+                            }}
+                          />
+                        ) : (
+                          <span className="tournament-name" title={nameOf(g)}>
+                            <span className="tournament-label">
+                              {nameOf(g)}
+                            </span>
+                            <button
+                              type="button"
+                              className="del"
+                              title="Rename the event"
+                              onClick={() => setEditing(g.key)}
+                              disabled={busy || !checked}>
+                              <PencilIcon />
+                            </button>
+                          </span>
+                        )}
+                        <span className="meta">{g.year}</span>
+                        <span className="meta num">
+                          {ids.length} replay{ids.length > 1 ? "s" : ""}
+                        </span>
+                        <span className="meta">
+                          {have > 0 &&
+                            `${have === ids.length ? "all" : have} in library`}
+                        </span>
+                        <button
+                          type="button"
+                          className="linkbtn"
+                          onClick={() => setOpen(toggle(open, g.key))}
+                          title="Show the topics">
+                          {isOpen ? "▾" : "▸"} {g.threads.length} topic
+                          {g.threads.length > 1 ? "s" : ""}
+                        </button>
+                      </div>
+                      {isOpen && (
+                        <ul className="tournament-topics">
+                          {g.threads.map(({ thread, ids: tids }) => (
+                            <li key={thread.id} className="meta">
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={!offThreads.has(thread.id)}
+                                  onChange={() =>
+                                    setOffThreads(toggle(offThreads, thread.id))
+                                  }
+                                  disabled={busy || !checked}
+                                />{" "}
+                                {tids.length} ·{" "}
+                              </label>
+                              <a
+                                className="link"
+                                href={thread.url}
+                                target="_blank"
+                                rel="noopener">
+                                {thread.title}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </>
       )}
     </>
