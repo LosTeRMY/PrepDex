@@ -387,6 +387,22 @@ input.tournament-name { height: 28px; }
 .team-row.clickable { cursor: pointer; }
 .team-row.clickable:hover { background: var(--accent-soft); }
 tr.clickable { cursor: pointer; }
+/* Sélection et actions groupées */
+input[type="checkbox"] { width: 15px; height: 15px; margin: 0; padding: 0; vertical-align: middle; accent-color: var(--primary); cursor: pointer; }
+input[type="checkbox"]:disabled { cursor: default; }
+.detail > .table-wrap tr > .check { width: 15px; padding-right: 0; }
+.detail > .table-wrap tbody tr.selected, .detail > .table-wrap tbody tr.selected:hover { background-color: var(--accent-soft); }
+.status-cell { width: 1%; white-space: nowrap; text-align: right; }
+.select-banner { display: flex; align-items: center; justify-content: center; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-xl); background: var(--surface-container); font-size: var(--fs-secondary); }
+.select-banner .link { height: auto; padding: 0; border: 0; background: none; }
+.detail { position: relative; }
+.bulk-bar { position: absolute; left: 50%; bottom: var(--sp-xl); transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-sm) var(--sp-sm) var(--sp-lg); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); box-shadow: var(--shadow-float); }
+.bulk-bar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; }
+.bulk-bar svg { width: 16px; height: 16px; }
+.bulk-count { margin-right: var(--sp-sm); font-weight: 600; white-space: nowrap; }
+.bulk-clear { border-color: transparent; background: transparent; color: var(--muted); }
+.dialog.narrow { width: 480px; }
+.dialog .field input { width: 100%; }
 /* Écran Replay : Back | titre et infos | actions */
 .viewer-head { padding-top: var(--sp-md); padding-bottom: var(--sp-md); }
 .viewer-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-sm); min-width: 0; }

@@ -1,5 +1,5 @@
-// Statut d'un match dans la colonne Replay (composant Figma « Statut ») :
-// Replay ↗ / live ↗ / fetching… / not fetched ↻.
+// État d'un match, affiché seulement quand il sort de l'ordinaire : live ↗ / fetching… / not fetched ↻.
+// Un replay enregistré n'affiche rien (la ligne elle-même l'ouvre).
 
 import { useState } from "react";
 import { CLIENT_URL } from "../lib/protocol";
@@ -8,13 +8,7 @@ import type { Match } from "../lib/types";
 export default function StatusCell({ m }: { m: Match }) {
   const [retrying, setRetrying] = useState(false);
 
-  if (m.status === "saved" && m.replayUrl) {
-    return (
-      <a className="link" href={m.replayUrl} target="_blank" rel="noopener">
-        Replay ↗
-      </a>
-    );
-  }
+  if (m.status === "saved" && m.replayUrl) return null;
   if (m.status === "live") {
     return (
       <a

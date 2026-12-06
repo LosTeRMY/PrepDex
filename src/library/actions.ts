@@ -22,12 +22,12 @@ import { TEAMS_VERSION } from "../lib/team";
 import type { Match, Player, PlayerGroup } from "../lib/types";
 import { eventsOf } from "./data";
 
-// Met un match à la corbeille (date) ou le restaure (null).
+// Met des matchs à la corbeille (date) ou les restaure (null).
 export async function setDeleted(
-  roomid: string,
+  roomids: string[],
   deletedAt: number | null,
 ): Promise<void> {
-  await saveMatch(roomid, { deletedAt });
+  for (const roomid of roomids) await saveMatch(roomid, { deletedAt });
   await libraryChanged();
 }
 
@@ -259,12 +259,13 @@ export async function moveToEvent(
   await libraryChanged();
 }
 
-// Change l'événement d'un match ("" le retire).
-export async function setMatchEvent(
-  roomid: string,
+// Range des matchs dans un événement (orthographe existante réutilisée) ; "" le leur retire.
+export async function setMatchesEvent(
+  roomids: string[],
   text: string,
 ): Promise<void> {
-  await saveMatch(roomid, { event: await resolveEvent(text) });
+  const event = await resolveEvent(text);
+  for (const roomid of roomids) await saveMatch(roomid, { event });
   await libraryChanged();
 }
 

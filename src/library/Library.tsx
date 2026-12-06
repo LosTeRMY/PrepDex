@@ -11,7 +11,7 @@ import {
   type MatchSort,
   type PlayerSort,
 } from "./data";
-import { ensureAvatars, setDeleted } from "./actions";
+import { ensureAvatars } from "./actions";
 import { useMatches } from "./useMatches";
 import { useLibraryWindowSize } from "./useLibraryWindowSize";
 import Sidebar from "./Sidebar";
@@ -24,7 +24,7 @@ import type { View } from "./MatchRow";
 
 export default function Library() {
   useLibraryWindowSize();
-  const { matches, trash, groups, reload } = useMatches();
+  const { matches, trash, groups } = useMatches();
 
   // État de la vue
   // Joueur sélectionné : id d'un joueur ou d'un de ses comptes, null = tous.
@@ -38,7 +38,7 @@ export default function Library() {
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [scouting, setScouting] = useState(false); // écran Scouting du joueur affiché
-  const [replay, setReplay] = useState<Match | null>(null); // replay ouvert depuis le Scouting
+  const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou Scouting)
   const [adding, setAdding] = useState(false); // fenêtre « Add replays »
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
@@ -106,20 +106,6 @@ export default function Library() {
     setReplay(null);
     setPage(1);
   }, []);
-  const onDelete = useCallback(
-    async (roomid: string) => {
-      await setDeleted(roomid, Date.now());
-      reload();
-    },
-    [reload],
-  );
-  const onRestore = useCallback(
-    async (roomid: string) => {
-      await setDeleted(roomid, null);
-      reload();
-    },
-    [reload],
-  );
 
   return (
     <>
@@ -165,41 +151,47 @@ export default function Library() {
             />
           </>
         ) : (
-          <MatchPanel
-            onAdd={() => setAdding(true)}
-            onScout={() => setScouting(true)}
-            view={view}
-            player={player}
-            avatar={avatarInfo?.avatar ?? null}
-            players={players}
-            list={list}
-            tiers={tiers}
-            tier={tierValue}
-            sort={matchSort}
-            events={events}
-            event={eventValue}
-            onEvent={(e) => {
-              setEvent(e);
-              setPage(1);
-            }}
-            page={page}
-            onTier={(t) => {
-              setTier(t);
-              setPage(1);
-            }}
-            onSort={(s) => {
-              setMatchSort(s);
-              setPage(1);
-            }}
-            onPage={setPage}
-            onSelectPlayer={selectPlayer}
-            onDelete={onDelete}
-            onRestore={onRestore}
-          />
+          <>
+            {replay && (
+              <ReplayPanel match={replay} onBack={() => setReplay(null)} />
+            )}
+            {/* Reste monté sous le lecteur : sélection et page conservées au retour */}
+            <MatchPanel
+              hidden={!!replay}
+              onOpen={setReplay}
+              onAdd={() => setAdding(true)}
+              onScout={() => setScouting(true)}
+              view={view}
+              player={player}
+              avatar={avatarInfo?.avatar ?? null}
+              players={players}
+              list={list}
+              tiers={tiers}
+              tier={tierValue}
+              sort={matchSort}
+              events={events}
+              event={eventValue}
+              onEvent={(e) => {
+                setEvent(e);
+                setPage(1);
+              }}
+              page={page}
+              onTier={(t) => {
+                setTier(t);
+                setPage(1);
+              }}
+              onSort={(s) => {
+                setMatchSort(s);
+                setPage(1);
+              }}
+              onPage={setPage}
+              onSelectPlayer={selectPlayer}
+            />
+          </>
         )}
       </main>
       {adding && <AddReplayDialog onClose={() => setAdding(false)} />}
-      {/* Suggestions des champs « événement » (ajout de replays, crayon d'une ligne) */}
+      {/* Suggestions des champs « événement » (ajout de replays, Move to event) */}
       <datalist id="events-list">
         {allEvents.map((e) => (
           <option value={e} key={e} />
