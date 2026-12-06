@@ -11,7 +11,7 @@ declare global {
   }
 }
 
-export default function ThemeButton() {
+export default function ThemeButton({ className = "icon-btn" }) {
   const [dark, setDark] = useState(
     document.documentElement.dataset.theme === "dark",
   );
@@ -23,7 +23,7 @@ export default function ThemeButton() {
 
   return (
     <button
-      className="icon-btn"
+      className={className}
       type="button"
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={toggle}>

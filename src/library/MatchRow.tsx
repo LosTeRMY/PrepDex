@@ -13,10 +13,13 @@ import StatusCell from "./StatusCell";
 
 export type View = "all" | "player" | "trash";
 
-const fmtDate = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "2-digit",
+// « Dec 6, 2026 » puis l'heure, plus discrète
+const fmtDay = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const fmtTime = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
@@ -40,8 +43,18 @@ export default function MatchRow({
 }: Props) {
   const [editing, setEditing] = useState(false); // champ « événement » ouvert
   const cancel = useRef(false);
-  const date = m.startedAt ? fmtDate.format(new Date(m.startedAt)) : "—";
-  const dateCell = <td className="num">{date}</td>;
+  const dateCell = (
+    <td className="num">
+      {m.startedAt ? (
+        <>
+          {fmtDay.format(m.startedAt)}{" "}
+          <span className="time">{fmtTime.format(m.startedAt)}</span>
+        </>
+      ) : (
+        "—"
+      )}
+    </td>
+  );
   const tierCell = (
     <td>
       <span className="tier">{m.format || "?"}</span>

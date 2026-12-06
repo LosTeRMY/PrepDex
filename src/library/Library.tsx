@@ -14,8 +14,8 @@ import {
 import { ensureAvatars, setDeleted } from "./actions";
 import { useMatches } from "./useMatches";
 import { useLibraryWindowSize } from "./useLibraryWindowSize";
-import TopBar from "./TopBar";
-import PlayerList from "./PlayerList";
+import Sidebar from "./Sidebar";
+import AddReplayDialog from "./AddReplayDialog";
 import MatchPanel from "./MatchPanel";
 import ScoutPanel from "./ScoutPanel";
 import ReplayPanel from "./ReplayPanel";
@@ -39,6 +39,7 @@ export default function Library() {
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [scouting, setScouting] = useState(false); // écran Scouting du joueur affiché
   const [replay, setReplay] = useState<Match | null>(null); // replay ouvert depuis le Scouting
+  const [adding, setAdding] = useState(false); // fenêtre « Add replays »
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
   const players = useMemo(
@@ -122,9 +123,9 @@ export default function Library() {
 
   return (
     <>
-      <TopBar matches={matches} playerCount={players.length} />
       <main className="cols">
-        <PlayerList
+        <Sidebar
+          matches={matches}
           players={players}
           search={search}
           sort={playerSort}
@@ -165,6 +166,7 @@ export default function Library() {
           </>
         ) : (
           <MatchPanel
+            onAdd={() => setAdding(true)}
             onScout={() => setScouting(true)}
             view={view}
             player={player}
@@ -196,6 +198,7 @@ export default function Library() {
           />
         )}
       </main>
+      {adding && <AddReplayDialog onClose={() => setAdding(false)} />}
       {/* Suggestions des champs « événement » (ajout de replays, crayon d'une ligne) */}
       <datalist id="events-list">
         {allEvents.map((e) => (

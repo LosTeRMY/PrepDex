@@ -3,8 +3,9 @@
 import { useRef } from "react";
 import type { Match, Player } from "../lib/types";
 import CopyLinksButton from "./CopyLinksButton";
-import { paginate, recordOf, type MatchSort } from "./data";
+import { PAGE_SIZE, paginate, recordOf, type MatchSort } from "./data";
 import MatchRow, { type View } from "./MatchRow";
+import { PlusIcon } from "./icons";
 import Pager from "./Pager";
 import PlayerAvatar from "./PlayerAvatar";
 import PlayerAccounts from "./PlayerAccounts";
@@ -29,6 +30,7 @@ interface Props {
   event: string; // événement choisi, "" = aucun
   onEvent: (e: string) => void;
   onScout: () => void; // ouvre l'écran Scouting (vue joueur)
+  onAdd: () => void; // ouvre la fenêtre « Add replays »
   page: number;
   onTier: (t: string) => void;
   onSort: (s: MatchSort) => void;
@@ -59,33 +61,67 @@ export default function MatchPanel(props: Props) {
     if (tableRef.current) tableRef.current.scrollTop = 0;
   }
 
+  // « Showing 1–15 of 7022 »
+  const first = list.length ? (pg.page - 1) * PAGE_SIZE + 1 : 0;
+  const last = Math.min(pg.page * PAGE_SIZE, list.length);
+
   return (
     <section className="detail">
-      {/* Titre + filtres */}
-      <div className="detail-head">
-        <div>
-          {view === "player" && player ? (
-            <h1 className="player-title">
-              <PlayerAvatar avatar={props.avatar} />
-              {title}
-            </h1>
-          ) : (
-            <h1>{title}</h1>
-          )}
-          <p className="meta">{record}</p>
+      {/* En-tête : titre et bilan, actions principales */}
+      <header className="page-head">
+        <div className="page-title">
           {view === "player" && player && (
-            <PlayerAccounts
-              player={player}
-              players={props.players}
-              onSelectPlayer={props.onSelectPlayer}
-            />
+            <PlayerAvatar avatar={props.avatar} />
           )}
+          <div>
+            <div className="title-line">
+              <h1>{title}</h1>
+              <span className="meta">{record}</span>
+            </div>
+            {view === "player" && player && (
+              <PlayerAccounts
+                player={player}
+                players={props.players}
+                onSelectPlayer={props.onSelectPlayer}
+              />
+            )}
+          </div>
         </div>
-        <div className="filters">
+        <div className="page-actions">
           {view === "player" && (
             <button type="button" onClick={props.onScout}>
               Scouting
             </button>
+          )}
+          {view !== "trash" && (
+            <button type="button" className="primary" onClick={props.onAdd}>
+              <PlusIcon />
+              Add replays
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Barre de filtres : tier, événement, tri ; à droite, position dans la liste et copie des liens */}
+      <div className="toolbar">
+        <div className="toolbar-group">
+          <TierEventFilters {...props} />
+          <label className="filter">
+            <span>Sort</span>
+            <select
+              value={props.sort}
+              onChange={(e) => props.onSort(e.target.value as MatchSort)}>
+              <option value="date">Newest first</option>
+              <option value="opp">Opponent</option>
+              <option value="tier">Tier</option>
+            </select>
+          </label>
+        </div>
+        <div className="toolbar-group">
+          {list.length > 0 && (
+            <span className="meta num">
+              Showing {first}–{last} of {list.length}
+            </span>
           )}
           {view !== "trash" && (
             <>
@@ -93,15 +129,6 @@ export default function MatchPanel(props: Props) {
               <CopyLinksButton list={list} scope="all" />
             </>
           )}
-          <TierEventFilters {...props} />
-          <select
-            title="Sort matches"
-            value={props.sort}
-            onChange={(e) => props.onSort(e.target.value as MatchSort)}>
-            <option value="date">Date (newest)</option>
-            <option value="opp">Opponent</option>
-            <option value="tier">Tier</option>
-          </select>
         </div>
       </div>
 

@@ -85,3 +85,47 @@ export function SunIcon() {
     </svg>
   );
 }
+
+// search
+export function SearchIcon() {
+  return (
+    <svg {...base}>
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+// arrow-up-down
+export function SortIcon() {
+  return (
+    <svg {...base}>
+      <path d="m21 16-4 4-4-4" />
+      <path d="M17 20V4" />
+      <path d="m3 8 4-4 4 4" />
+      <path d="M7 4v16" />
+    </svg>
+  );
+}
+
+// plus
+export function PlusIcon() {
+  return (
+    <svg {...base}>
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </svg>
+  );
+}
+
+// library
+export function LibraryIcon() {
+  return (
+    <svg {...base}>
+      <path d="m16 6 4 14" />
+      <path d="M12 6v14" />
+      <path d="M8 8v12" />
+      <path d="M4 4v16" />
+    </svg>
+  );
+}
