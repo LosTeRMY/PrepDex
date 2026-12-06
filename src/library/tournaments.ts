@@ -44,6 +44,92 @@ const loadCache = async (): Promise<Cache> =>
   ((await chrome.storage.local.get(KEY))[KEY] as Cache | undefined) ?? {};
 const saveCache = (cache: Cache) => chrome.storage.local.set({ [KEY]: cache });
 
+// Listes déjà lues, par source : tous les topics démarrés depuis « from » et actifs jusqu'à « at »
+// sont en mémoire. La recherche suivante ne relit la liste que jusqu'à « at » (moins une marge) :
+// un topic qui a bougé depuis remonte en tête de liste (tri par dernier message).
+type Coverage = Record<string, { from: number; at: number }>;
+const COVERAGE = "smogonListed";
+const MARGIN = 2 * 24 * 3600 * 1000;
+const loadCoverage = async (): Promise<Coverage> =>
+  ((await chrome.storage.local.get(COVERAGE))[COVERAGE] as
+    Coverage | undefined) ?? {};
+
+// Base livrée avec l'extension (public/smogon-seed.json, fabriquée par `npm run seed`) : topics déjà
+// lus, versée dans la mémoire quand elle est plus récente que la dernière versée.
+type SeedRow = [
+  number, // id
+  string, // adresse du topic sans « https://www.smogon.com/forums/threads/ »
+  string, // titre
+  string, // étiquette
+  number, // démarré (s)
+  number, // dernier message (s)
+  number, // réponses
+  number, // épinglé (0/1)
+  string, // source
+  number, // multiGen (0/1)
+  string[] | null, // replays
+  number | null, // réponses lors de la lecture
+  number | null, // dernier message lors de la lecture (s)
+];
+interface Seed {
+  asOf: number;
+  from: number;
+  threads: SeedRow[];
+}
+const SEEDED = "smogonSeedAt";
+
+async function mergeSeed(cache: Cache, coverage: Coverage): Promise<void> {
+  let seed: Seed;
+  try {
+    const r = await fetch(chrome.runtime.getURL("smogon-seed.json"));
+    if (!r.ok) return;
+    seed = await r.json();
+  } catch {
+    return; // pas de base : tout est lu depuis Smogon
+  }
+  const done = (await chrome.storage.local.get(SEEDED))[SEEDED] as
+    number | undefined;
+  if (done && done >= seed.asOf) return;
+  const sources = new Set<string>();
+  for (const r of seed.threads) {
+    const t: CachedThread = {
+      id: r[0],
+      url: `${SMOGON_BASE}/forums/threads/${r[1]}`,
+      title: r[2],
+      label: r[3],
+      startedAt: r[4] * 1000,
+      lastPostAt: r[5] * 1000,
+      replies: r[6],
+      sticky: !!r[7],
+      source: r[8],
+      multiGen: !!r[9],
+      ...(r[10] && {
+        replayIds: r[10],
+        readReplies: r[11] ?? undefined,
+        readLastPost: r[12] ? r[12] * 1000 : undefined,
+      }),
+    };
+    sources.add(t.source);
+    const cur = cache[t.id];
+    // Mémoire locale plus fraîche (topic relu depuis) : on la garde
+    if (
+      cur &&
+      cur.lastPostAt >= t.lastPostAt &&
+      (cur.replayIds || !t.replayIds)
+    )
+      continue;
+    cache[t.id] = t;
+  }
+  for (const name of sources)
+    if (!coverage[name] || coverage[name].at < seed.asOf)
+      coverage[name] = { from: seed.from, at: seed.asOf };
+  await chrome.storage.local.set({
+    [KEY]: cache,
+    [COVERAGE]: coverage,
+    [SEEDED]: seed.asOf,
+  });
+}
+
 export interface FoundThread {
   thread: CachedThread;
   ids: string[]; // replays du tier
@@ -73,7 +159,7 @@ async function listSource(
   src: ForumSource,
   cutoff: number,
   onPage: (page: number) => void,
-): Promise<{ threads: ForumThread[]; pages: number }> {
+): Promise<{ threads: ForumThread[]; pages: number; complete: boolean }> {
   const query = src.query ?? "";
   onPage(1);
   const first = await fetchSmogon(SMOGON_BASE + src.path + query);
@@ -91,7 +177,7 @@ async function listSource(
     page = parseForumPage((await fetchSmogon(`${base}page-${n}${query}`)).html);
     threads.push(...page.threads);
   }
-  return { threads, pages: n };
+  return { threads, pages: n, complete: n >= page.lastPage || old(page) };
 }
 
 export async function scanTournaments(
@@ -100,6 +186,8 @@ export async function scanTournaments(
 ): Promise<ScanResult> {
   const cutoff = new Date(opts.year ?? opts.fromYear, 0, 1).getTime();
   const cache = await loadCache();
+  const coverage = await loadCoverage();
+  await mergeSeed(cache, coverage);
   const sources: SourceStats[] = [];
 
   // 1. Listes de sujets
@@ -107,8 +195,14 @@ export async function scanTournaments(
   for (const src of sourcesOf(opts.tier)) {
     let threads: ForumThread[];
     let pages: number;
+    let complete: boolean;
+    // Liste déjà lue depuis la date demandée : seulement ce qui a bougé depuis
+    const cov = coverage[src.name];
+    const known = !!cov && cov.from <= cutoff;
+    const until = known ? Math.max(cutoff, cov.at - MARGIN) : cutoff;
+    const startedAt = Date.now();
     try {
-      ({ threads, pages } = await listSource(src, cutoff, (p) =>
+      ({ threads, pages, complete } = await listSource(src, until, (p) =>
         onProgress(`Reading the list of ${src.name}… page ${p}`),
       ));
     } catch (e) {
@@ -122,6 +216,19 @@ export async function scanTournaments(
       continue;
     }
     let count = 0;
+    // Topics de cette source déjà en mémoire et sans activité depuis la dernière lecture de la liste
+    if (known)
+      for (const t of Object.values(cache))
+        if (
+          t.source === src.name &&
+          t.startedAt >= cutoff &&
+          !listed.has(t.id) &&
+          !threads.some((x) => x.id === t.id) &&
+          keepLabel(src, t)
+        ) {
+          listed.set(t.id, t);
+          count++;
+        }
     for (const t of threads) {
       if (t.startedAt < cutoff || listed.has(t.id) || !keepLabel(src, t))
         continue;
@@ -137,7 +244,13 @@ export async function scanTournaments(
       count++;
     }
     sources.push({ name: src.name, pages, threads: count });
+    if (complete)
+      coverage[src.name] = {
+        from: known ? cov.from : cutoff,
+        at: startedAt,
+      };
   }
+  await chrome.storage.local.set({ [COVERAGE]: coverage });
   await saveCache(cache);
 
   // 2. Tri par le titre et regroupement par tournoi

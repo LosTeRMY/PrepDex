@@ -8,7 +8,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "sprites": "node scripts/fetch-sprites.mjs",
-    "avatars": "node scripts/fetch-avatars.mjs"
+    "avatars": "node scripts/fetch-avatars.mjs",
+    "seed": "node scripts/build-seed.mjs"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "3.0.0",
