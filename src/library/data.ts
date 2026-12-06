@@ -4,6 +4,20 @@
 import { toID } from "../lib/protocol";
 import type { Match, Player, PlayerGroup } from "../lib/types";
 
+// Dates : « Dec 6, 2026 » et l'heure à part (affichée plus discrètement)
+export const fmtDay = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+export const fmtTime = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+// « 1 match », « 2 matches »
+export const matchCount = (n: number) => `${n} match${n === 1 ? "" : "es"}`;
+
 export const PAGE_SIZE = 15; // matchs par page (All matches, vue joueur, corbeille)
 
 export type PlayerSort = "az" | "count" | "recent";

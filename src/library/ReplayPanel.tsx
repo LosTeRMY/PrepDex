@@ -4,15 +4,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Match } from "../lib/types";
-import { CheckIcon, CopyIcon, LoaderIcon } from "./icons";
-
-const fmtDate = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+import { fmtDay, fmtTime } from "./data";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  CopyIcon,
+  ExternalIcon,
+  LoaderIcon,
+} from "./icons";
 
 export default function ReplayPanel({
   match,
@@ -53,40 +52,44 @@ export default function ReplayPanel({
   const src = chrome.runtime.getURL(
     `sandbox/replay.html?id=${encodeURIComponent(id)}&theme=${theme}`,
   );
-  const meta = [
-    match.format,
-    match.startedAt ? fmtDate.format(match.startedAt) : null,
-    match.event,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <section className="detail">
-      <div className="detail-head">
-        <div>
+      {/* Back | p1 vs p2, date, tier, événement | Copy link, Open in browser */}
+      <header className="page-head viewer-head">
+        <div className="viewer-title">
+          <button type="button" className="back-btn" onClick={onBack}>
+            <ArrowLeftIcon />
+            Back
+          </button>
+          <span className="vsep" />
           <h1>
             {match.p1} vs {match.p2}
           </h1>
-          <p className="meta">{meta}</p>
+          {match.startedAt && (
+            <span className="meta num">
+              {fmtDay.format(match.startedAt)}{" "}
+              <span className="time">{fmtTime.format(match.startedAt)}</span>
+            </span>
+          )}
+          {match.format && <span className="tier">{match.format}</span>}
+          {match.event && <span className="meta">{match.event}</span>}
         </div>
-        <div className="filters">
+        <div className="page-actions">
           <button type="button" className="copy-link" onClick={copyLink}>
             {copied ? <CheckIcon /> : <CopyIcon />}
             {copied ? "Copied" : "Copy link"}
           </button>
           <a
-            className="link"
+            className="btn copy-link"
             href={match.replayUrl}
             target="_blank"
             rel="noopener">
-            Open in browser ↗
+            <ExternalIcon />
+            Open in browser
           </a>
-          <button type="button" onClick={onBack}>
-            Back
-          </button>
         </div>
-      </div>
+      </header>
       <div className="replay-wrap">
         <iframe ref={frame} className="replay-frame" src={src} title="Replay" />
         {!ready && (

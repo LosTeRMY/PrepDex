@@ -19,7 +19,7 @@ import {
   moveToEvent,
   type AddReport,
 } from "./actions";
-import { CheckIcon } from "./icons";
+import { CheckIcon, CloseIcon, PlusIcon } from "./icons";
 import TournamentSearch, { type TournamentBatch } from "./TournamentSearch";
 
 type Mode = "link" | "thread" | "tournaments";
@@ -178,181 +178,204 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
       <div
         className={`dialog${mode === "tournaments" ? " wide" : ""}`}
         onClick={(e) => e.stopPropagation()}>
-        <h2>Add replays</h2>
-        <div className="mode-tabs">
+        <header className="dialog-head">
+          <span className="dialog-icon">
+            <PlusIcon />
+          </span>
+          <h2>Add replays</h2>
           <button
             type="button"
-            className={mode === "link" ? "active" : ""}
-            onClick={() => switchMode("link")}
+            className="side-icon"
+            title="Close"
+            onClick={onClose}
             disabled={busy}>
-            From link
+            <CloseIcon />
           </button>
-          <button
-            type="button"
-            className={mode === "thread" ? "active" : ""}
-            onClick={() => switchMode("thread")}
-            disabled={busy}>
-            From thread
-          </button>
-          <button
-            type="button"
-            className={mode === "tournaments" ? "active" : ""}
-            onClick={() => switchMode("tournaments")}
-            disabled={busy}>
-            From tournaments
-          </button>
+        </header>
+        <div className="dialog-tabs" role="tablist">
+          {(
+            [
+              ["link", "From link"],
+              ["thread", "From thread"],
+              ["tournaments", "From tournaments"],
+            ] as const
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              className={mode === m ? "active" : ""}
+              onClick={() => switchMode(m)}
+              disabled={busy}>
+              {label}
+            </button>
+          ))}
         </div>
+        <div className="dialog-body">
+          {mode === "tournaments" && (
+            <TournamentSearch
+              disabled={progress !== null}
+              refresh={report}
+              onBusy={setScanBusy}
+              onSelection={onSelection}
+            />
+          )}
 
-        {mode === "tournaments" && (
-          <TournamentSearch
-            disabled={progress !== null}
-            refresh={report}
-            onBusy={setScanBusy}
-            onSelection={onSelection}
-          />
-        )}
+          {mode === "thread" && (
+            <>
+              <div className="thread-row">
+                <label className="field thread-url">
+                  <span className="field-label">Smogon thread link</span>
+                  <input
+                    placeholder="https://www.smogon.com/forums/threads/…"
+                    value={threadText}
+                    onChange={(e) => {
+                      setThreadText(e.target.value);
+                      setThread(null);
+                      setReport(null);
+                    }}
+                    disabled={busy}
+                    autoFocus
+                  />
+                </label>
+                <label className="field thread-tier">
+                  <span className="field-label">Tier</span>
+                  <input
+                    placeholder="All"
+                    title="Only replays of this format, e.g. gen4ou. Empty: all formats."
+                    value={tier}
+                    onChange={(e) => {
+                      setTier(e.target.value);
+                      setReport(null);
+                    }}
+                    disabled={busy}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={onFind}
+                  disabled={busy || !threadUrl}>
+                  Find replays
+                </button>
+              </div>
+              {threadText.trim() && !threadUrl && (
+                <p className="meta">Not a Smogon thread link.</p>
+              )}
+              {/* Résultat de la lecture du topic : nombre bien visible, puis titre et détails */}
+              {thread && (
+                <div
+                  className={`thread-result${threadIds.length ? "" : " none"}`}>
+                  <p className="thread-count">
+                    {threadIds.length > 0 && <CheckIcon />}
+                    {threadIds.length
+                      ? `${threadIds.length} ${wanted ? `${wanted} ` : ""}replay${threadIds.length > 1 ? "s" : ""} found`
+                      : `No ${wanted ? `${wanted} ` : ""}replay found`}
+                  </p>
+                  {thread.title && (
+                    <p className="thread-title">{thread.title}</p>
+                  )}
+                  <p className="meta">
+                    {thread.pages} page{thread.pages > 1 ? "s" : ""} read
+                    {others > 0 &&
+                      ` · ignored (other format${ignored.size > 1 ? "s" : ""}): ${ignoredText}`}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
 
-        {mode === "thread" && (
-          <>
-            <div className="thread-row">
-              <input
-                className="thread-url"
-                placeholder="Smogon thread link"
-                value={threadText}
+          {mode === "link" && (
+            <label className="field">
+              <span className="field-label">Replay links</span>
+              <textarea
+                rows={8}
+                placeholder="https://replay.pokemonshowdown.com/smogtours-gen4ou-123456"
+                value={text}
                 onChange={(e) => {
-                  setThreadText(e.target.value);
-                  setThread(null);
+                  setText(e.target.value);
                   setReport(null);
                 }}
                 disabled={busy}
                 autoFocus
               />
+              <span className="meta">
+                Paste one or more Pokémon Showdown replay links, one per line.
+              </span>
+            </label>
+          )}
+
+          {/* Nom d'événement, choisi par l'utilisateur (vide par défaut ; le titre du topic est souvent long).
+            From thread : affiché une fois les replays trouvés, juste avant « Add ». */}
+          {(mode === "link" || (mode === "thread" && thread)) && (
+            <label className="field">
+              <span className="field-label">Save as event (optional)</span>
               <input
-                className="thread-tier"
-                placeholder="Tier (all)"
-                title="Only replays of this format, e.g. gen4ou. Empty: all formats."
-                value={tier}
+                list="events-list"
+                placeholder="e.g. DPP WCUP 2026"
+                value={event}
                 onChange={(e) => {
-                  setTier(e.target.value);
+                  setEvent(e.target.value);
                   setReport(null);
                 }}
                 disabled={busy}
               />
-              <button
-                type="button"
-                onClick={onFind}
-                disabled={busy || !threadUrl}>
-                Find replays
-              </button>
-            </div>
-            {threadText.trim() && !threadUrl && (
-              <p className="meta">Not a Smogon thread link.</p>
-            )}
-            {/* Résultat de la lecture du topic : nombre bien visible, puis titre et détails */}
-            {thread && (
-              <div
-                className={`thread-result${threadIds.length ? "" : " none"}`}>
-                <p className="thread-count">
-                  {threadIds.length > 0 && <CheckIcon />}
-                  {threadIds.length
-                    ? `${threadIds.length} ${wanted ? `${wanted} ` : ""}replay${threadIds.length > 1 ? "s" : ""} found`
-                    : `No ${wanted ? `${wanted} ` : ""}replay found`}
-                </p>
-                {thread.title && <p className="thread-title">{thread.title}</p>}
-                <p className="meta">
-                  {thread.pages} page{thread.pages > 1 ? "s" : ""} read
-                  {others > 0 &&
-                    ` · ignored (other format${ignored.size > 1 ? "s" : ""}): ${ignoredText}`}
-                </p>
-              </div>
-            )}
-          </>
-        )}
+              <span className="meta">
+                Name these replays will get in your library, e.g. DPP WCUP 2026.
+              </span>
+            </label>
+          )}
 
-        {mode === "link" && (
-          <textarea
-            rows={10}
-            placeholder="One replay link per line"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setReport(null);
-            }}
-            disabled={busy}
-            autoFocus
-          />
-        )}
-
-        {/* Nom d'événement, choisi par l'utilisateur (vide par défaut ; le titre du topic est souvent long).
-            From thread : affiché une fois les replays trouvés, juste avant « Add ». */}
-        {(mode === "link" || (mode === "thread" && thread)) && (
-          <label className="field">
-            <span className="field-label">Save as event (optional)</span>
-            <input
-              list="events-list"
-              placeholder="e.g. DPP WCUP 2026"
-              value={event}
-              onChange={(e) => {
-                setEvent(e.target.value);
-                setReport(null);
-              }}
-              disabled={busy}
-            />
-            <span className="meta">
-              Name these replays will get in your library, e.g. DPP WCUP 2026.
-            </span>
-          </label>
-        )}
-
-        {progress && <p className="meta">{progress}</p>}
-        {needsCheck && (
-          <p>
-            Smogon wants to check your browser.{" "}
-            <a
-              className="link"
-              href={SMOGON_FORUMS}
-              target="_blank"
-              rel="noopener">
-              Open Smogon ↗
-            </a>
-            , wait for the forum to show, then click Find replays again.
-          </p>
-        )}
-        {error && <p>{error}</p>}
-        {/* Bilan de l'ajout, dans le même encadré que le résultat d'un topic */}
-        {report && (
-          <div className={`thread-result${changed ? "" : " neutral"}`}>
-            <p className="thread-count">
-              {changed > 0 && <CheckIcon />}
-              {headline}
+          {progress && <p className="meta">{progress}</p>}
+          {needsCheck && (
+            <p>
+              Smogon wants to check your browser.{" "}
+              <a
+                className="link"
+                href={SMOGON_FORUMS}
+                target="_blank"
+                rel="noopener">
+                Open Smogon ↗
+              </a>
+              , wait for the forum to show, then click Find replays again.
             </p>
-            {details && <p className="meta">{details}</p>}
-            {/* Replays déjà dans un autre événement : déplacés seulement sur confirmation */}
-            {!moved && report.otherEvents.length > 0 && (
-              <div>
-                <button type="button" onClick={onMove} disabled={busy}>
-                  Move {report.otherEvents.length > 1 ? "them" : "it"} to{" "}
-                  {moveTarget}
-                </button>
-              </div>
-            )}
-            {report.issues.length > 0 && (
-              <details className="report">
-                <summary className="meta">
-                  Show the replays to check ({report.issues.length})
-                </summary>
-                <ul>
-                  {report.issues.map((it, i) => (
-                    <li key={i} className="meta">
-                      {it.line} — {it.reason}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-        )}
-        <div className="dialog-actions">
+          )}
+          {error && <p>{error}</p>}
+          {/* Bilan de l'ajout, dans le même encadré que le résultat d'un topic */}
+          {report && (
+            <div className={`thread-result${changed ? "" : " neutral"}`}>
+              <p className="thread-count">
+                {changed > 0 && <CheckIcon />}
+                {headline}
+              </p>
+              {details && <p className="meta">{details}</p>}
+              {/* Replays déjà dans un autre événement : déplacés seulement sur confirmation */}
+              {!moved && report.otherEvents.length > 0 && (
+                <div>
+                  <button type="button" onClick={onMove} disabled={busy}>
+                    Move {report.otherEvents.length > 1 ? "them" : "it"} to{" "}
+                    {moveTarget}
+                  </button>
+                </div>
+              )}
+              {report.issues.length > 0 && (
+                <details className="report">
+                  <summary className="meta">
+                    Show the replays to check ({report.issues.length})
+                  </summary>
+                  <ul>
+                    {report.issues.map((it, i) => (
+                      <li key={i} className="meta">
+                        {it.line} — {it.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+        </div>
+        <footer className="dialog-actions">
           {report ? (
             // Ajout terminé : un seul bouton, pour fermer
             <button type="button" className="primary" onClick={onClose}>
@@ -376,7 +399,7 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
               </button>
             </>
           )}
-        </div>
+        </footer>
       </div>
     </div>
   );

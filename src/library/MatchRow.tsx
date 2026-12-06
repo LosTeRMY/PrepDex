@@ -6,23 +6,21 @@
 import { useRef, useState } from "react";
 import { toID } from "../lib/protocol";
 import type { Match } from "../lib/types";
-import { isLoser, isWinner, opponentOf, resultFor } from "./data";
+import {
+  fmtDay,
+  fmtTime,
+  isLoser,
+  isWinner,
+  opponentOf,
+  resultFor,
+} from "./data";
 import { setMatchEvent } from "./actions";
 import { PencilIcon, TrashIcon } from "./icons";
 import StatusCell from "./StatusCell";
 
 export type View = "all" | "player" | "trash";
 
-// « Dec 6, 2026 » puis l'heure, plus discrète
-const fmtDay = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
-const fmtTime = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-});
+
 
 interface Props {
   m: Match;

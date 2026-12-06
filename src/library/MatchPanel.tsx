@@ -3,7 +3,13 @@
 import { useRef } from "react";
 import type { Match, Player } from "../lib/types";
 import CopyLinksButton from "./CopyLinksButton";
-import { PAGE_SIZE, paginate, recordOf, type MatchSort } from "./data";
+import {
+  matchCount,
+  PAGE_SIZE,
+  paginate,
+  recordOf,
+  type MatchSort,
+} from "./data";
 import MatchRow, { type View } from "./MatchRow";
 import { PlusIcon } from "./icons";
 import Pager from "./Pager";
@@ -46,14 +52,14 @@ export default function MatchPanel(props: Props) {
   const pg = paginate(list, props.page);
 
   let title = "All matches";
-  let record = `${list.length} matches`;
+  let record = matchCount(list.length);
   if (view === "trash") {
     title = "Trash";
-    record = `${list.length} matches · emptied when the library closes`;
+    record = `${matchCount(list.length)} · emptied when the library closes`;
   } else if (view === "player" && player) {
     const r = recordOf(player);
     title = player.name;
-    record = `${player.count} matches · ${r.w} W – ${r.l} L${r.total ? ` (${r.pct}%)` : ""}`;
+    record = `${matchCount(player.count)} · ${r.w} W – ${r.l} L${r.total ? ` (${r.pct}%)` : ""}`;
   }
 
   function goTo(n: number) {

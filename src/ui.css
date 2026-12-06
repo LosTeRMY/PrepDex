@@ -282,28 +282,44 @@ tbody tr .del:hover { opacity: 1; }
 .event-input { width: 100%; }
 /* Fenêtre « Add replays » (provisoire, en attente de maquette) */
 .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .35); }
-.dialog { display: flex; flex-direction: column; gap: 10px; width: 560px; max-height: 90vh; overflow: auto; padding: 20px; border-radius: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); }
-.dialog h2 { font-size: var(--fs-title); }
-.dialog textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
+/* Fenêtre : en-tête (icône, titre, ×), onglets soulignés, corps qui défile, pied avec les boutons */
+.dialog { display: flex; flex-direction: column; width: 672px; max-height: 90vh; border-radius: var(--radius-xl); background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow-float); overflow: hidden; }
+.dialog-head { display: flex; align-items: center; gap: var(--sp-sm); padding: var(--sp-lg) var(--sp-xl); border-bottom: 1px solid var(--line); }
+.dialog-head h2 { flex: 1; margin: 0; font: 600 var(--fs-heading)/24px var(--font-head); letter-spacing: -.2px; text-transform: none; color: var(--text); }
+.dialog-icon { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--primary); color: var(--on-primary); }
+.dialog-icon svg { width: 15px; height: 15px; }
+.dialog-tabs { display: flex; gap: var(--sp-lg); padding: 0 var(--sp-xl); border-bottom: 1px solid var(--line); background: var(--surface); }
+.dialog-tabs button { height: auto; padding: var(--sp-md) 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); }
+.dialog-tabs button:hover:not(:disabled) { border-color: transparent; color: var(--text); }
+.dialog-tabs button.active { border-bottom-color: var(--primary); color: var(--primary); }
+.dialog-body { display: flex; flex-direction: column; gap: var(--sp-lg); padding: var(--sp-xl); overflow: auto; min-height: 0; }
+.dialog textarea { font: 500 var(--fs-secondary)/1.5 var(--font-mono); padding: var(--sp-sm) var(--sp-md); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); resize: vertical; }
+.dialog textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 .dialog .report ul { margin: 6px 0 0; padding-left: 18px; word-break: break-all; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.mode-tabs { display: flex; gap: 6px; }
-.mode-tabs .active { background: var(--accent-soft); border-color: var(--accent); }
-.thread-row { display: flex; gap: 6px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--sp-sm); padding: var(--sp-md) var(--sp-xl); border-top: 1px solid var(--line); background: var(--surface); }
+/* Rangée de champs étiquetés, bouton aligné en bas */
+.thread-row { display: flex; align-items: flex-end; gap: var(--sp-sm); }
+.thread-row .field { margin: 0; }
+.thread-row .field > input, .thread-row .field > select { width: 100%; }
 .thread-url { flex: 1; min-width: 0; }
 .thread-tier { width: 90px; }
 /* Résultat de la lecture d'un topic */
-.thread-result { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); border: 1px solid var(--accent); }
-.thread-result.none { background: var(--loss-soft); border-color: var(--loss); }
-.thread-result.neutral { background: var(--bg); border-color: var(--line); }
+.thread-result { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-md) var(--sp-lg); border-radius: var(--radius-md); background: var(--accent-soft); border: 1px solid transparent; }
+.thread-result.none { background: var(--error-container); color: var(--on-error-container); }
+.thread-result.neutral { background: var(--surface-low); border-color: var(--line); }
 .thread-result .report summary { cursor: pointer; }
-.thread-count { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--text); }
+.thread-count { display: flex; align-items: center; gap: 6px; font: 600 var(--fs-section)/20px var(--font-head); color: var(--text); }
 .thread-count svg { width: 16px; height: 16px; color: var(--accent); }
 .thread-title { color: var(--text); }
 /* Recherche de tournois (From tournaments) : une ligne par tournoi, nom d'événement modifiable */
 .dialog.wide { width: 760px; }
-.tournament-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; }
-.tournament { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.tournament-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.tournament { padding: 6px var(--sp-md); border-bottom: 1px solid var(--line); }
+.tournament:hover { background: var(--surface-low); }
+/* Pastille d'état : il manque des replays (ambre), tout est dans la bibliothèque (vert) */
+.pill { justify-self: start; padding: 2px var(--sp-sm); border-radius: 99px; font-size: var(--fs-label); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pill.warn { background: var(--warning-container); color: var(--on-warning-container); }
+.pill.ok { background: var(--success-container); color: var(--on-success-container); }
 .tournament:last-child { border-bottom: 0; }
 .tournament.off { opacity: .5; }
 /* Colonnes fixes : case, nom, année, replays, déjà dans la bibliothèque, topics */
@@ -318,8 +334,8 @@ input.tournament-name { height: 28px; }
 
 .tournament-row .linkbtn { justify-self: start; font-size: var(--fs-label); }
 .tournament-topics { margin: 6px 0 2px; padding-left: 26px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
-.field { display: flex; flex-direction: column; gap: 4px; }
-.field-label { font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: var(--fs-body); color: var(--text); }
+.field-label { font-size: var(--fs-secondary); font-weight: 500; color: var(--text); }
 .tag { height: auto; font-size: var(--fs-label); padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); text-decoration: none; border: 0; }
 .tag.live { background: var(--live-soft); color: var(--live); }
 .tag.missing { background: var(--loss-soft); color: var(--loss); cursor: pointer; }
@@ -371,8 +387,18 @@ input.tournament-name { height: 28px; }
 .team-row.clickable { cursor: pointer; }
 .team-row.clickable:hover { background: var(--accent-soft); }
 tr.clickable { cursor: pointer; }
+/* Écran Replay : Back | titre et infos | actions */
+.viewer-head { padding-top: var(--sp-md); padding-bottom: var(--sp-md); }
+.viewer-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-sm); min-width: 0; }
+.viewer-title h1 { font-size: var(--fs-heading); line-height: 24px; letter-spacing: -.2px; }
+.back-btn { align-self: center; height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--sp-sm); border: 0; background: transparent; color: var(--muted); }
+.back-btn:hover { background: var(--surface-container); color: var(--text); }
+.back-btn svg { width: 16px; height: 16px; }
+.vsep { align-self: center; width: 1px; height: 16px; background: var(--line); }
+.meta .time { margin-left: 4px; color: var(--outline); }
+.page-actions .copy-link { height: 32px; padding: 0 var(--sp-md); font-size: var(--fs-secondary); text-decoration: none; }
 /* Écran Replay : le lecteur prend toute la place restante */
-.replay-wrap { flex: 1; min-height: 0; position: relative; display: flex; border-top: 1px solid var(--line); }
+.replay-wrap { flex: 1; min-height: 0; position: relative; display: flex; }
 .replay-frame { flex: 1; border: 0; }
 .replay-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--muted); }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }

@@ -161,48 +161,54 @@ export default function TournamentSearch({
   return (
     <>
       <div className="thread-row">
-        <select
-          value={tier}
-          onChange={(e) => {
-            setTier(e.target.value);
-            setResult(null); // la liste affichée était celle d'un autre tier
-          }}
-          disabled={busy}
-          title="Tier">
-          {TIERS.map((t) => (
-            <option key={t.tier} value={t.tier}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={from}
-          onChange={(e) => {
-            const y = Number(e.target.value);
-            setFrom(y);
-            if (to < y) setTo(y);
-          }}
-          disabled={busy}
-          title="From">
-          {years.map((y) => (
-            <option key={y} value={y}>
-              From {y}
-            </option>
-          ))}
-        </select>
-        <select
-          value={to}
-          onChange={(e) => setTo(Number(e.target.value))}
-          disabled={busy}
-          title="To">
-          {years
-            .filter((y) => y >= from)
-            .map((y) => (
-              <option key={y} value={y}>
-                To {y}
+        <label className="field">
+          <span className="field-label">Tier</span>
+          <select
+            value={tier}
+            onChange={(e) => {
+              setTier(e.target.value);
+              setResult(null); // la liste affichée était celle d'un autre tier
+            }}
+            disabled={busy}>
+            {TIERS.map((t) => (
+              <option key={t.tier} value={t.tier}>
+                {t.label}
               </option>
             ))}
-        </select>
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-label">From</span>
+          <select
+            value={from}
+            onChange={(e) => {
+              const y = Number(e.target.value);
+              setFrom(y);
+              if (to < y) setTo(y);
+            }}
+            disabled={busy}>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-label">To</span>
+          <select
+            value={to}
+            onChange={(e) => setTo(Number(e.target.value))}
+            disabled={busy}>
+            {years
+              .filter((y) => y >= from)
+              .map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+          </select>
+        </label>
         <button type="button" onClick={onSearch} disabled={busy}>
           Search
         </button>
@@ -339,9 +345,12 @@ export default function TournamentSearch({
                         <span className="meta num">
                           {ids.length} replay{ids.length > 1 ? "s" : ""}
                         </span>
-                        <span className="meta">
+                        <span
+                          className={
+                            "pill " + (have === ids.length ? "ok" : "warn")
+                          }>
                           {have === ids.length
-                            ? "✓ In library"
+                            ? "In library"
                             : `Missing ${ids.length - have}`}
                         </span>
                         <button
