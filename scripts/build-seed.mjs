@@ -1,8 +1,8 @@
 // Fabrique la base livrée avec l'extension (public/smogon-seed.json) : la mémoire des topics de tournois
 // Smogon déjà lus, pour que la première recherche d'un utilisateur ne relise pas tout depuis 2022.
 //
-// Mise à jour : dans l'extension, From tournaments, une recherche « Since 2022 » par tier, puis
-// « Download result (JSON) » dans docs/ (tournaments-gen1ou.json … tournaments-gen9ou.json) ; ensuite
+// Mise à jour : dans l'extension, From tournaments, une recherche From 2022 To <année en cours> par tier,
+// puis « Export (JSON) » dans docs/ (tournaments-gen1ou.json … tournaments-gen9ou.json) ; ensuite
 // `npm run seed`. La mémoire étant commune à tous les tiers, le dernier export contient tout ;
 // la date de la base est celle du plus ancien export (ce qui a bougé depuis sera relu).
 

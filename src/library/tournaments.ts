@@ -4,6 +4,8 @@
 // 3. ouvre les topics retenus pour y relever les liens de replay (3 à la fois, pour rester discret) ;
 // 4. garde tout en mémoire (chrome.storage.local) : un topic n'est rouvert que si son nombre de réponses ou la date de son dernier message a changé.
 // La vérification « Checking your browser » de Smogon arrête la recherche ; la mémoire permet de reprendre.
+// Années passées seulement (la plage s'arrête avant l'année en cours) : tout vient de la mémoire, sans
+// aucune requête à Smogon (les topics d'une année finie ne reçoivent plus de replays).
 
 import {
   fetchSmogon,
@@ -180,19 +182,31 @@ async function listSource(
   return { threads, pages: n, complete: n >= page.lastPage || old(page) };
 }
 
+// Tournois commencés de l'année « from » à l'année « to » comprises.
 export async function scanTournaments(
-  opts: { tier: string; fromYear: number; year?: number },
+  opts: { tier: string; from: number; to: number },
   onProgress: (text: string) => void,
 ): Promise<ScanResult> {
-  const cutoff = new Date(opts.year ?? opts.fromYear, 0, 1).getTime();
+  const cutoff = new Date(opts.from, 0, 1).getTime();
+  const online = opts.to >= new Date().getFullYear();
   const cache = await loadCache();
   const coverage = await loadCoverage();
   await mergeSeed(cache, coverage);
   const sources: SourceStats[] = [];
 
-  // 1. Listes de sujets
+  // 1. Listes de sujets (années passées : celles de la mémoire)
   const listed = new Map<number, CachedThread>();
-  for (const src of sourcesOf(opts.tier)) {
+  if (!online)
+    for (const src of sourcesOf(opts.tier))
+      for (const t of Object.values(cache))
+        if (
+          t.source === src.name &&
+          t.startedAt >= cutoff &&
+          !listed.has(t.id) &&
+          keepLabel(src, t)
+        )
+          listed.set(t.id, t);
+  for (const src of online ? sourcesOf(opts.tier) : []) {
     let threads: ForumThread[];
     let pages: number;
     let complete: boolean;
@@ -258,7 +272,7 @@ export async function scanTournaments(
     [...listed.values()].filter((t) =>
       isCandidate(t.title, t.multiGen, opts.tier),
     ),
-  ).filter((g) => !opts.year || g.year === opts.year);
+  ).filter((g) => g.year >= opts.from && g.year <= opts.to);
 
   // 3. Ouverture des topics retenus (seulement les nouveaux ou ceux qui ont de nouveaux messages)
   // Topics lus avant que la date soit retenue : la date actuelle sert de référence (pas de relecture de tout)
@@ -270,6 +284,7 @@ export async function scanTournaments(
     )
       t.readLastPost = t.lastPostAt;
   const stale = (t: CachedThread) =>
+    online &&
     t.replies <= MAX_REPLIES &&
     (!t.replayIds ||
       t.readReplies !== t.replies ||

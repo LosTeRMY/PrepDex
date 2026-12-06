@@ -1,5 +1,6 @@
-// Onglet « From tournaments » de Add replays : recherche des tournois d'un tier (OU de chaque génération) sur le forum Smogon,
-// puis liste par tournoi à cocher. Chaque tournoi est ajouté sous son propre nom d'événement
+// Onglet « From tournaments » de Add replays : recherche des tournois d'un tier (OU de chaque génération)
+// sur le forum Smogon, sur une plage d'années, puis liste par tournoi à cocher.
+// Les tournois où il manque des replays sont en tête et cochés ; ceux déjà dans la bibliothèque, en bas et décochés. Chaque tournoi est ajouté sous son propre nom d'événement
 // (le nom du tournoi, modifiable). L'ajout lui-même (bouton Add, bilan) est fait par AddReplayDialog.
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -53,7 +54,8 @@ export default function TournamentSearch({
   const now = new Date().getFullYear();
   const years = Array.from({ length: now - FROM_YEAR + 1 }, (_, i) => now - i);
   const [tier, setTier] = useState("gen4ou");
-  const [year, setYear] = useState(0); // 0 : depuis 2022
+  const [from, setFrom] = useState(FROM_YEAR);
+  const [to, setTo] = useState(now);
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,12 +84,18 @@ export default function TournamentSearch({
     setProgress("Starting…");
     onBusy(true);
     try {
-      setResult(
-        await scanTournaments(
-          { tier, fromYear: FROM_YEAR, year: year || undefined },
-          setProgress,
-        ),
-      );
+      const [r, lib] = await Promise.all([
+        scanTournaments({ tier, from, to }, setProgress),
+        libraryRoomids(),
+      ]);
+      // Tri figé à la recherche (la liste ne bouge pas pendant un ajout) : ce qui manque d'abord,
+      // puis ce qui est déjà dans la bibliothèque, décoché
+      const complete = (g: FoundGroup) =>
+        g.ids.every((id) => lib.has(roomidOfReplay(id)));
+      r.groups.sort((a, b) => Number(complete(a)) - Number(complete(b)));
+      setOff(new Set(r.groups.filter(complete).map((g) => g.key)));
+      setLibrary(lib);
+      setResult(r);
     } catch (e) {
       if (e instanceof SmogonCheckError) setNeedsCheck(true);
       else setError(`Failed: ${(e as Error).message}`);
@@ -147,6 +155,7 @@ export default function TournamentSearch({
 
   const busy = progress !== null || disabled;
   const groups = result?.groups ?? [];
+  const online = to >= now; // l'année en cours est incluse : vérification sur Smogon
   const total = new Set(groups.flatMap((g) => g.ids)).size;
 
   return (
@@ -167,15 +176,32 @@ export default function TournamentSearch({
           ))}
         </select>
         <select
-          value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
-          disabled={busy}>
-          <option value={0}>Since {FROM_YEAR}</option>
+          value={from}
+          onChange={(e) => {
+            const y = Number(e.target.value);
+            setFrom(y);
+            if (to < y) setTo(y);
+          }}
+          disabled={busy}
+          title="From">
           {years.map((y) => (
             <option key={y} value={y}>
-              {y}
+              From {y}
             </option>
           ))}
+        </select>
+        <select
+          value={to}
+          onChange={(e) => setTo(Number(e.target.value))}
+          disabled={busy}
+          title="To">
+          {years
+            .filter((y) => y >= from)
+            .map((y) => (
+              <option key={y} value={y}>
+                To {y}
+              </option>
+            ))}
         </select>
         <button type="button" onClick={onSearch} disabled={busy}>
           Search
@@ -183,8 +209,9 @@ export default function TournamentSearch({
       </div>
       {!result && (
         <p className="meta">
-          Searches the Smogon tournament forums. The first search takes a few
-          minutes; the next ones only read what changed.
+          {online
+            ? `Includes ${now}: checks the Smogon tournament forums for new topics (a few seconds to a minute).`
+            : "Past years only: instant, from the tournaments already known."}
         </p>
       )}
 
@@ -212,11 +239,6 @@ export default function TournamentSearch({
               {groups.length
                 ? `${groups.length} tournaments · ${total} ${tier} replays`
                 : `No ${tier} tournament found`}
-            </p>
-            <p className="meta">
-              <button type="button" className="linkbtn" onClick={onDownload}>
-                Download result (JSON)
-              </button>
             </p>
             {result.failed > 0 && (
               <p className="meta">
@@ -318,8 +340,9 @@ export default function TournamentSearch({
                           {ids.length} replay{ids.length > 1 ? "s" : ""}
                         </span>
                         <span className="meta">
-                          {have > 0 &&
-                            `${have === ids.length ? "all" : have} in library`}
+                          {have === ids.length
+                            ? "✓ In library"
+                            : `Missing ${ids.length - have}`}
                         </span>
                         <button
                           type="button"
@@ -360,6 +383,12 @@ export default function TournamentSearch({
                   );
                 })}
               </div>
+              {/* Discret : sert à refaire la base livrée avec l'extension (npm run seed) */}
+              <p className="export-link">
+                <button type="button" className="linkbtn" onClick={onDownload}>
+                  Export (JSON)
+                </button>
+              </p>
             </>
           )}
         </>
