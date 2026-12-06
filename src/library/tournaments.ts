@@ -1,4 +1,4 @@
-// Recherche des tournois DPP OU sur le forum Smogon (étape 2b : moteur + mémoire).
+// Recherche des tournois d'un tier (OU de chaque génération) sur le forum Smogon.
 // 1. lit les listes de sujets des sources (lib/smogon-forums.ts), des plus récents jusqu'à l'année demandée ;
 // 2. garde les titres qui peuvent contenir des replays, et les regroupe par tournoi ;
 // 3. ouvre les topics retenus pour y relever les liens de replay (3 à la fois, pour rester discret) ;
@@ -13,18 +13,22 @@ import {
   SmogonCheckError,
 } from "../lib/smogon";
 import {
-  DPP_SOURCES,
   groupThreads,
   isCandidate,
   keepLabel,
   parseForumPage,
   type ForumSource,
+  formatsOf,
+  sourcesOf,
   type ForumThread,
 } from "../lib/smogon-forums";
 
 const KEY = "smogonThreads";
 const PARALLEL = 3; // topics ouverts en même temps
 const MAX_PAGES = 40; // garde-fou par source
+const INCOMPLETE = 0.4; // topic « Replays » : moins de 0,4 replay par réponse des topics de semaine = incomplet
+// Tournois importants toujours lus en entier (tous leurs topics, même si le topic « Replays » paraît complet)
+const READ_ALL = /^(Official Smogon Tournament|OST)\b/i;
 const MAX_REPLIES = 1500; // au-delà (≈ 75 pages), ce n'est pas un topic de tournoi : on ne l'ouvre pas
 
 export interface CachedThread extends ForumThread {
@@ -100,7 +104,7 @@ export async function scanTournaments(
 
   // 1. Listes de sujets
   const listed = new Map<number, CachedThread>();
-  for (const src of DPP_SOURCES) {
+  for (const src of sourcesOf(opts.tier)) {
     let threads: ForumThread[];
     let pages: number;
     try {
@@ -138,67 +142,85 @@ export async function scanTournaments(
 
   // 2. Tri par le titre et regroupement par tournoi
   const groups = groupThreads(
-    [...listed.values()].filter((t) => isCandidate(t.title, t.multiGen)),
+    [...listed.values()].filter((t) =>
+      isCandidate(t.title, t.multiGen, opts.tier),
+    ),
   ).filter((g) => !opts.year || g.year === opts.year);
 
   // 3. Ouverture des topics retenus (seulement les nouveaux ou ceux qui ont de nouveaux messages)
-  const threads = groups.flatMap((g) => g.threads);
   // Topics lus avant que la date soit retenue : la date actuelle sert de référence (pas de relecture de tout)
-  for (const t of threads)
+  for (const t of groups.flatMap((g) => [...g.threads, ...g.others]))
     if (
       t.replayIds &&
       t.readLastPost === undefined &&
       t.readReplies === t.replies
     )
       t.readLastPost = t.lastPostAt;
-  const todo = threads.filter(
-    (t) =>
-      t.replies <= MAX_REPLIES &&
-      (!t.replayIds ||
-        t.readReplies !== t.replies ||
-        t.readLastPost !== t.lastPostAt),
-  );
+  const stale = (t: CachedThread) =>
+    t.replies <= MAX_REPLIES &&
+    (!t.replayIds ||
+      t.readReplies !== t.replies ||
+      t.readLastPost !== t.lastPostAt);
   let done = 0;
   let failed = 0;
   let unsaved = 0;
-  const queue = [...todo];
-  const worker = async () => {
-    for (let t = queue.shift(); t; t = queue.shift()) {
-      onProgress(`Reading topics… ${done + failed + 1}/${todo.length}`);
-      try {
-        const r = await fetchThreadReplays(t.url);
-        t.replayIds = r.replayIds;
-        t.readReplies = t.replies;
-        t.readLastPost = t.lastPostAt;
-        done++;
-      } catch (e) {
-        if (e instanceof SmogonCheckError) {
-          queue.length = 0; // les autres lecteurs s'arrêtent aussi
-          throw e;
+  const read = async (todo: CachedThread[], what: string) => {
+    let n = 0;
+    const queue = [...todo];
+    const worker = async () => {
+      for (let t = queue.shift(); t; t = queue.shift()) {
+        onProgress(`${what}… ${++n}/${todo.length}`);
+        try {
+          const r = await fetchThreadReplays(t.url);
+          t.replayIds = r.replayIds;
+          t.readReplies = t.replies;
+          t.readLastPost = t.lastPostAt;
+          done++;
+        } catch (e) {
+          if (e instanceof SmogonCheckError) {
+            queue.length = 0; // les autres lecteurs s'arrêtent aussi
+            throw e;
+          }
+          failed++;
         }
-        failed++;
+        if (++unsaved >= 10) {
+          unsaved = 0;
+          await saveCache(cache);
+        }
       }
-      if (++unsaved >= 10) {
-        unsaved = 0;
-        await saveCache(cache);
-      }
+    };
+    try {
+      await Promise.all(Array.from({ length: PARALLEL }, worker));
+    } finally {
+      await saveCache(cache); // en cas d'arrêt, ce qui a été lu est gardé
     }
   };
-  try {
-    await Promise.all(Array.from({ length: PARALLEL }, worker));
-  } finally {
-    await saveCache(cache); // en cas d'arrêt, ce qui a été lu est gardé
-  }
+  await read(groups.flatMap((g) => g.threads).filter(stale), "Reading topics");
+
+  // 3b. Topic « Replays » incomplet (peu de replays, tous formats, au regard des réponses des
+  // topics de semaine) : on lit aussi les topics de semaine de ce tournoi. Rare (≈ 8 tournois en SV).
+  const incomplete = groups.filter((g) => {
+    if (!g.others.length) return false;
+    if (READ_ALL.test(g.name)) return true;
+    const posted = new Set(g.threads.flatMap((t) => t.replayIds ?? [])).size;
+    const replies = g.others.reduce((n, t) => n + t.replies, 0);
+    return posted < INCOMPLETE * replies;
+  });
+  for (const g of incomplete) g.threads.push(...g.others);
+  await read(
+    incomplete.flatMap((g) => g.others).filter(stale),
+    "Completing incomplete replay topics",
+  );
 
   // 4. Replays du tier, par tournoi ; les tournois sans replay du tier disparaissent
-  const tier = opts.tier.toLowerCase();
+  const formats = formatsOf(opts.tier.toLowerCase());
   const found: FoundGroup[] = [];
   for (const g of groups) {
     const threads = g.threads
       .map((thread) => ({
         thread,
-        ids: (thread.replayIds ?? []).filter(
-          (id) => formatOfReplayId(id) === tier,
+        ids: (thread.replayIds ?? []).filter((id) =>
+          formats.has(formatOfReplayId(id)),
         ),
       }))
       .filter((t) => t.ids.length);

@@ -1,5 +1,5 @@
-// Recherche des topics de tournois sur le forum Smogon (DPP OU pour l'instant) :
-// - sources : les sous-forums (et filtres d'étiquette) où se jouent les tournois DPP ;
+// Recherche des topics de tournois sur le forum Smogon, pour l'OU de chaque génération :
+// - sources : sous-forums (et filtres d'étiquette) où se jouent les tournois, communes ou propres à une génération ;
 // - lecture d'une page de liste de sujets (titre, dates, nombre de réponses) ;
 // - tri par le titre (autres générations, autres tiers, topics sans replays) ;
 // - regroupement des topics par tournoi (« DPPPL VI - Week 7 » -> « DPPPL VI »).
@@ -17,68 +17,176 @@ export interface ForumSource {
 // Forums par langue : surtout de la discussion, on ne garde que les titres de tournoi
 const TOURNAMENT_TITLE = /replay|week|round|final|playoff|semi|quarter|top \d/i;
 
-// Sources pour DPP OU (étape 2a : emplacements vérifiés ou probables).
-export const DPP_SOURCES: ForumSource[] = [
+const forum = (
+  name: string,
+  path: string,
+  more: Partial<ForumSource> = {},
+) => ({
+  name,
+  path,
+  multiGen: true,
+  ...more,
+});
+const language = (name: string, id: number) =>
+  forum(`${name} forum`, `/forums/forums/${id}/`, { titles: TOURNAMENT_TITLE });
+
+// Sources communes à toutes les générations (tournois par équipes, toutes générations).
+// Repérage de décembre 2026, vérifié avec Replay Bank (topics des replays OU depuis 2022).
+const COMMON: ForumSource[] = [
+  forum("RoA Tournaments", "/forums/forums/roatours/"),
+  forum("Smogon Premier League", "/forums/forums/smogon-premier-league.130/"),
+  forum("Smogon Classic", "/forums/forums/smogon-classic.334/"),
+  forum(
+    "Unofficial Team Tournaments",
+    "/forums/forums/unofficial-team-tournaments.468/",
+  ),
+  forum("World Cup of Pokémon", "/forums/forums/world-cup-of-pokemon.234/"),
+  // Tournois par équipes des communautés : PS! Tournaments (ADPL, PTPL…) et forums par langue
+  forum("PS! Tournaments", "/forums/forums/ps-tournaments.698/"),
+  language("Chinese", 973), // CPL
+  language("French", 939), // FCPL
+  language("German", 959), // NPL
+  language("Spanish", 943), // ESPL
+  language("Italian", 971), // Teamballo
+  language("Portuguese", 961), // PTPL
+  language("Hindi", 1039), // HPL
+];
+
+// Sources des générations récentes (ORAS à SV) : circuits officiels et OverUsed (OUPL, toutes générations).
+const RECENT: ForumSource[] = [
+  forum("Smogon Masters", "/forums/forums/smogon-masters.864/"),
+  forum("Smogon Tour", "/forums/forums/smogon-tour.49/"),
+  forum(
+    "Official Ladder Tournament",
+    "/forums/forums/official-ladder-tournament.465/",
+  ),
+  forum(
+    "Smogon Champions League",
+    "/forums/forums/smogon-champions-league.453/",
+  ),
+  forum(
+    "Official Smogon Tournament",
+    "/forums/forums/official-smogon-tournament.463/",
+  ),
+  forum("Smogon Metagames Circuits (OU)", "/forums/forums/474/", {
+    query: "?prefix_id=408",
+  }),
+  forum("OverUsed", "/forums/forums/overused.726/", {
+    query: "?prefix_id=182",
+  }),
+  forum("Gen 9 OU Archive", "/forums/forums/gen-9-ou-archive.841/"),
+];
+
+// Sources propres à une ancienne génération : étiquette « Tournaments » (560) de son forum,
+// ses archives, son étiquette dans Old Gen Circuits.
+const oldGen = (
+  label: string,
+  forumPath: string,
+  circuitPrefix: number,
+  archives: number[],
+): ForumSource[] => [
   {
-    name: "Old Gen Circuits (DPP)",
+    name: `Old Gen Circuits (${label})`,
     path: "/forums/forums/475/",
-    query: "?prefix_id=420",
+    query: `?prefix_id=${circuitPrefix}`,
     multiGen: false,
   },
-  // Forum DPP : aussi des discussions, guides… on ne garde que les topics de tournois
   {
-    name: "DPP forum",
-    path: "/forums/forums/dpp/",
+    name: `${label} forum`,
+    path: forumPath,
+    query: "?prefix_id=560",
     multiGen: false,
-    labels: ["Tournaments", ""],
   },
-  { name: "DPP Archive", path: "/forums/forums/944/", multiGen: false },
-  { name: "RoA Tournaments", path: "/forums/forums/roatours/", multiGen: true },
+  ...archives.map((id, i) => ({
+    name: `${label} Archive${i ? ` ${i + 1}` : ""}`,
+    path: `/forums/forums/${id}/`,
+    multiGen: false,
+  })),
+];
+
+export interface TierInfo {
+  tier: string; // format des replays, ex. "gen4ou"
+  label: string; // nom affiché, ex. "DPP OU"
+  gen: RegExp; // la génération dans un titre (« DPP », « Gen 4 »…)
+  sources: ForumSource[]; // sources propres ; les communes sont ajoutées par sourcesOf
+  recent?: boolean; // génération récente : sources RECENT en plus
+  formats?: string[]; // autres formats comptés comme ce tier (Replay Bank les range aussi en SV OU)
+}
+
+export const TIERS: TierInfo[] = [
   {
-    name: "Smogon Premier League",
-    path: "/forums/forums/smogon-premier-league.130/",
-    multiGen: true,
-  },
-  {
-    name: "Smogon Classic",
-    path: "/forums/forums/smogon-classic.334/",
-    multiGen: true,
-  },
-  {
-    name: "Unofficial Team Tournaments",
-    path: "/forums/forums/unofficial-team-tournaments.468/",
-    multiGen: true,
-  },
-  {
-    name: "World Cup of Pokémon",
-    path: "/forums/forums/world-cup-of-pokemon.234/",
-    multiGen: true,
-  },
-  // Tournois par équipes des communautés : PS! Tournaments (ADPL…) et forums par langue (CPL, FCPL, NPL)
-  {
-    name: "PS! Tournaments",
-    path: "/forums/forums/ps-tournaments.698/",
-    multiGen: true,
+    tier: "gen9ou",
+    label: "SV OU",
+    gen: /\b(SV|Gen ?9|Gen ?IX)\b/i,
+    sources: [],
+    recent: true,
+    formats: ["gen9predlcou", "gen9dlc1ou"], // SV OU avant / pendant le 1er DLC
   },
   {
-    name: "Chinese forum",
-    path: "/forums/forums/973/",
-    multiGen: true,
-    titles: TOURNAMENT_TITLE,
+    tier: "gen8ou",
+    label: "SS OU",
+    gen: /\b(SS|SwSh|Gen ?8|Gen ?VIII)\b/i,
+    sources: oldGen("SS", "/forums/forums/ss.739/", 623, [993]),
+    recent: true,
   },
   {
-    name: "French forum",
-    path: "/forums/forums/939/",
-    multiGen: true,
-    titles: TOURNAMENT_TITLE,
+    tier: "gen7ou",
+    label: "SM OU",
+    gen: /\b(SM|USUM|USM|Gen ?7|Gen ?VII)\b/i,
+    sources: oldGen("SM", "/forums/forums/sm/", 489, [960]),
+    recent: true,
   },
   {
-    name: "German forum",
-    path: "/forums/forums/959/",
-    multiGen: true,
-    titles: TOURNAMENT_TITLE,
+    tier: "gen6ou",
+    label: "ORAS OU",
+    gen: /\b(ORAS|XY|Gen ?6|Gen ?VI)\b/i,
+    sources: oldGen("ORAS", "/forums/forums/oras/", 421, [964, 1025]),
+    recent: true,
+  },
+  {
+    tier: "gen5ou",
+    label: "BW OU",
+    gen: /\b(BW2?|B2W2|Gen ?5|Gen ?V)\b/i,
+    sources: oldGen("BW", "/forums/forums/bw/", 432, [947]),
+  },
+  {
+    tier: "gen4ou",
+    label: "DPP OU",
+    gen: /\b(DPP|DP|Gen ?4|Gen ?IV|Platinum)\b/i,
+    sources: oldGen("DPP", "/forums/forums/dpp/", 420, [944]),
+  },
+  {
+    tier: "gen3ou",
+    label: "ADV OU",
+    gen: /\b(ADV|RSE|Gen ?3|Gen ?III)\b/i,
+    sources: oldGen("ADV", "/forums/forums/adv/", 419, [958, 1060]),
+  },
+  {
+    tier: "gen2ou",
+    label: "GSC OU",
+    gen: /\b(GSC|Gen ?2|Gen ?II)\b/i,
+    sources: oldGen("GSC", "/forums/forums/gsc/", 418, [989]),
+  },
+  {
+    tier: "gen1ou",
+    label: "RBY OU",
+    gen: /\b(RBY|Gen ?1|Gen ?I)\b/i,
+    sources: oldGen("RBY", "/forums/forums/gen1/", 417, [976]),
   },
 ];
+
+export const tierInfo = (tier: string): TierInfo =>
+  TIERS.find((t) => t.tier === tier) ?? TIERS[0];
+
+// Formats des replays d'un tier : le sien et ses variantes
+export const formatsOf = (tier: string): Set<string> =>
+  new Set([tier, ...(tierInfo(tier).formats ?? [])]);
+
+// Toutes les sources d'un tier : les siennes, puis les communes (et les récentes s'il y a lieu).
+export const sourcesOf = (tier: string): ForumSource[] => {
+  const t = tierInfo(tier);
+  return [...t.sources, ...COMMON, ...(t.recent ? RECENT : [])];
+};
 
 export interface ForumThread {
   id: number;
@@ -188,11 +296,6 @@ const NO_REPLAYS =
 // Autres tiers que l'OU (le topic d'un tournoi par équipes, sans tier dans le titre, reste)
 const OTHER_TIER =
   /\b(UU|NU|RU|PU|ZU|LC|Little Cup|Ubers|Doubles|VGC|1v1|2v2|Monotype|Randoms?|Random Battle|Lower Tiers?|Draft League)\b/i;
-// Autres générations, pour les forums de toutes générations
-const OTHER_GEN =
-  /\b(RBY|GSC|ADV|RSE|BW2?|B2W2|XY|ORAS|SM|USUM|SS|SwSh|SV|Gen ?[1235-9]|Gen ?I{1,3}|Gen ?V|Gen ?VI{1,3}|Gen ?IX)\b/i;
-const DPP = /\b(DPP|DP|Gen ?4|Gen ?IV|Platinum)\b/i;
-
 // L'étiquette du topic est-elle gardée par sa source ?
 export function keepLabel(src: ForumSource, t: ForumThread): boolean {
   return (
@@ -201,13 +304,24 @@ export function keepLabel(src: ForumSource, t: ForumThread): boolean {
   );
 }
 
-// Ce topic peut-il contenir des replays DPP OU ?
-export function isCandidate(title: string, multiGen: boolean): boolean {
-  if (NO_REPLAYS.test(title) && !/replay/i.test(title)) return false;
+// Ce topic peut-il contenir des replays OU du tier demandé ?
+export function isCandidate(
+  title: string,
+  multiGen: boolean,
+  tier: string,
+): boolean {
+  // « Rosters and Week 1 » : un topic de semaine a des replays, même s'il annonce aussi les équipes
+  if (NO_REPLAYS.test(title) && !/replay|\bweek\b|\bround\b/i.test(title))
+    return false;
   // « Usage Statistics » seul : pas de replays ; « Replays and Usage » : oui
   if (/\busage\b/i.test(title) && !/replay/i.test(title)) return false;
   if (OTHER_TIER.test(title) && !/\bOU\b/i.test(title)) return false;
-  if (multiGen && OTHER_GEN.test(title) && !DPP.test(title)) return false;
+  // Forum de toutes générations : un titre qui ne nomme qu'une autre génération est écarté
+  if (multiGen) {
+    const own = tierInfo(tier).gen;
+    const other = TIERS.some((t) => t.gen !== own && t.gen.test(title));
+    if (other && !own.test(title)) return false;
+  }
   return true;
 }
 
@@ -253,12 +367,14 @@ export interface TournamentGroup<T extends ForumThread = ForumThread> {
   name: string; // nom affiché, avec l'année si le nom n'a pas d'édition (« DPP OU Last Chance 2026 »)
   year: number;
   threads: T[];
+  others: T[]; // topics écartés au profit du topic « Replays » (lus seulement s'il paraît incomplet)
 }
 
 const GAP = 120 * 24 * 3600 * 1000; // au-delà, même nom = autre édition (ex. Last Chance d'une autre année)
 
 // Regroupe les topics par tournoi. Dans un forum de toutes générations, si le tournoi a un topic
-// « Replays », on ne garde que lui (il reprend les parties de toutes les semaines).
+// « Replays », on ne garde que lui (il reprend les parties de toutes les semaines) ; les autres
+// topics sont mis de côté dans « others », pour le cas où le topic Replays serait incomplet.
 export function groupThreads<T extends ForumThread & { multiGen: boolean }>(
   threads: T[],
 ): TournamentGroup<T>[] {
@@ -286,6 +402,9 @@ export function groupThreads<T extends ForumThread & { multiGen: boolean }>(
         name: hasEdition(name) ? name : `${name} ${year}`,
         year,
         threads: replayThreads.length ? replayThreads : cur,
+        others: replayThreads.length
+          ? cur.filter((t) => !replayThreads.includes(t))
+          : [],
       });
       cur = [];
     };

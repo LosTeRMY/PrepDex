@@ -1,4 +1,4 @@
-// Onglet « From tournaments » de Add replays : recherche des tournois DPP OU sur le forum Smogon,
+// Onglet « From tournaments » de Add replays : recherche des tournois d'un tier (OU de chaque génération) sur le forum Smogon,
 // puis liste par tournoi à cocher. Chaque tournoi est ajouté sous son propre nom d'événement
 // (le nom du tournoi, modifiable). L'ajout lui-même (bouton Add, bilan) est fait par AddReplayDialog.
 
@@ -7,6 +7,7 @@ import { allMatches } from "../lib/db";
 import { roomidOfReplay } from "../lib/protocol";
 import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
 import type { Match } from "../lib/types";
+import { TIERS } from "../lib/smogon-forums";
 import { PencilIcon } from "./icons";
 import {
   scanTournaments,
@@ -15,7 +16,6 @@ import {
 } from "./tournaments";
 
 const FROM_YEAR = 2022;
-const TIER = "gen4ou";
 
 export interface TournamentBatch {
   ids: string[];
@@ -52,6 +52,7 @@ export default function TournamentSearch({
 }) {
   const now = new Date().getFullYear();
   const years = Array.from({ length: now - FROM_YEAR + 1 }, (_, i) => now - i);
+  const [tier, setTier] = useState("gen4ou");
   const [year, setYear] = useState(0); // 0 : depuis 2022
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -83,7 +84,7 @@ export default function TournamentSearch({
     try {
       setResult(
         await scanTournaments(
-          { tier: TIER, fromYear: FROM_YEAR, year: year || undefined },
+          { tier, fromYear: FROM_YEAR, year: year || undefined },
           setProgress,
         ),
       );
@@ -118,6 +119,32 @@ export default function TournamentSearch({
   );
   useEffect(() => onSelection(batches), [batches, onSelection]);
 
+  // Provisoire (étape 3) : résultat et mémoire des topics en fichier JSON, pour comparer avec Replay Bank
+  async function onDownload() {
+    const { smogonThreads } = await chrome.storage.local.get("smogonThreads");
+    const data = {
+      tier,
+      groups: result!.groups.map((g) => ({
+        name: g.name,
+        year: g.year,
+        threads: g.threads.map(({ thread, ids }) => ({
+          id: thread.id,
+          title: thread.title,
+          source: thread.source,
+          ids,
+        })),
+      })),
+      cache: smogonThreads, // tous les topics listés (même écartés), pour savoir pourquoi un topic manque
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data)], { type: "application/json" }),
+    );
+    a.download = `tournaments-${tier}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
   const busy = progress !== null || disabled;
   const groups = result?.groups ?? [];
   const total = new Set(groups.flatMap((g) => g.ids)).size;
@@ -125,7 +152,20 @@ export default function TournamentSearch({
   return (
     <>
       <div className="thread-row">
-        <span className="tier-fixed">DPP OU</span>
+        <select
+          value={tier}
+          onChange={(e) => {
+            setTier(e.target.value);
+            setResult(null); // la liste affichée était celle d'un autre tier
+          }}
+          disabled={busy}
+          title="Tier">
+          {TIERS.map((t) => (
+            <option key={t.tier} value={t.tier}>
+              {t.label}
+            </option>
+          ))}
+        </select>
         <select
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
@@ -170,8 +210,13 @@ export default function TournamentSearch({
           <div className={`thread-result${groups.length ? "" : " none"}`}>
             <p className="thread-count">
               {groups.length
-                ? `${groups.length} tournaments · ${total} ${TIER} replays`
-                : `No ${TIER} tournament found`}
+                ? `${groups.length} tournaments · ${total} ${tier} replays`
+                : `No ${tier} tournament found`}
+            </p>
+            <p className="meta">
+              <button type="button" className="linkbtn" onClick={onDownload}>
+                Download result (JSON)
+              </button>
             </p>
             {result.failed > 0 && (
               <p className="meta">

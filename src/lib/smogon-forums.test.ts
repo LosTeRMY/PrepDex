@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   groupThreads,
+  formatsOf,
   isCandidate,
+  sourcesOf,
   parseForumPage,
   tournamentName,
   type ForumThread,
@@ -135,9 +137,38 @@ describe("isCandidate", () => {
     ["Smogon Classic X - Usage Statistics", true, false],
     ["ADV OU Cup - Round 1", true, false],
     ["RCoP 2026 - Replay Thread", true, true],
+    ["BDPL IX - Rosters and Week 1", true, true],
+    ["BDPL IX - Rosters", true, false],
   ])("%s", (title, multiGen, ok) =>
-    expect(isCandidate(title, multiGen)).toBe(ok),
+    expect(isCandidate(title, multiGen, "gen4ou")).toBe(ok),
   );
+  it.each([
+    ["ADV OU Cup - Round 1", true, "gen3ou", true],
+    ["RBY OU Cup - Round 1", true, "gen1ou", true],
+    ["RBY OU Cup - Round 1", true, "gen2ou", false],
+    ["GSC OU Open - Round 1", true, "gen2ou", true],
+    ["SV OU Seasonal - Round 3", true, "gen9ou", true],
+    ["SV OU Seasonal - Round 3", true, "gen8ou", false],
+    ["Gen 5 OU Tournament - Round 2", true, "gen5ou", true],
+    ["Gen 5 OU Tournament - Round 2", true, "gen6ou", false],
+    ["OUPL X - Week 7", true, "gen7ou", true],
+    ["SPL XVII - Replays and Usage Stats", true, "gen9ou", true],
+  ])("%s (%s, %s)", (title, multiGen, tier, ok) =>
+    expect(isCandidate(title, multiGen, tier)).toBe(ok),
+  );
+});
+
+describe("sourcesOf", () => {
+  const names = (tier: string) => sourcesOf(tier).map((s) => s.name);
+  it("sources propres, communes, et récentes pour ORAS à SV", () => {
+    expect(names("gen4ou")).toContain("Old Gen Circuits (DPP)");
+    expect(names("gen4ou")).toContain("Smogon Premier League");
+    expect(names("gen4ou")).not.toContain("OverUsed");
+    expect(names("gen6ou")).toContain("ORAS Archive 2");
+    expect(names("gen6ou")).toContain("OverUsed");
+    expect(names("gen9ou")).not.toContain("Old Gen Circuits (DPP)");
+    expect(names("gen9ou")).toContain("Spanish forum");
+  });
 });
 
 describe("groupThreads", () => {
@@ -167,6 +198,9 @@ describe("groupThreads", () => {
       ["SPL XVII", [5]],
       ["DPP OU Last Chance 2024", [1, 2]],
     ]);
+    // Topic de semaine mis de côté, pour le cas où le topic Replays serait incomplet
+    expect(groups[1].others.map((x) => x.id)).toEqual([4]);
+    expect(groups[0].others).toEqual([]);
   });
 });
 
@@ -205,4 +239,13 @@ it("parseForumPage : balisage actuel de Smogon (dates ISO, pas de data-tp-primar
       sticky: false,
     },
   ]);
+});
+
+it("formatsOf : variantes de SV OU", () => {
+  expect([...formatsOf("gen9ou")]).toEqual([
+    "gen9ou",
+    "gen9predlcou",
+    "gen9dlc1ou",
+  ]);
+  expect([...formatsOf("gen4ou")]).toEqual(["gen4ou"]);
 });

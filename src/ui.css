@@ -171,7 +171,6 @@ tbody tr .del:hover { opacity: 1; }
 .thread-title { color: var(--text); }
 /* Recherche de tournois (From tournaments) : une ligne par tournoi, nom d'événement modifiable */
 .dialog.wide { width: 760px; }
-.tier-fixed { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
 .tournament-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; }
 .tournament { padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .tournament:last-child { border-bottom: 0; }
