@@ -28,7 +28,9 @@ export function extractAvatars(log: string): MatchAvatars {
 // Adresse de l'image d'un avatar.
 export function avatarSrc(avatar: string | null | undefined): string {
   let a = (avatar ?? "").trim();
-  a = (numbers as Record<string, string>)[a] ?? a;
+  // Propriétés propres seulement (« constructor » ne doit pas être pris pour un numéro d'avatar)
+  if (Object.prototype.hasOwnProperty.call(numbers, a))
+    a = (numbers as Record<string, string>)[a];
   if (a.startsWith("#")) {
     const id = toID(a.slice(1));
     return id

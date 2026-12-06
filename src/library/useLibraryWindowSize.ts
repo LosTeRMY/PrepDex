@@ -37,6 +37,7 @@ export function useLibraryWindowSize() {
   useEffect(() => {
     let id: number | undefined;
     let last: Size = { width: 0, height: 0 }; // dernière taille acceptée
+    let disposed = false; // fenêtre démontée pendant l'initialisation : ne pas s'abonner
 
     const onBounds = (win: chrome.windows.Window) => {
       const wid = win.id;
@@ -68,6 +69,7 @@ export function useLibraryWindowSize() {
 
     (async () => {
       const win = await chrome.windows.getCurrent();
+      if (disposed) return;
       if (win.type !== "popup" || win.id == null) return; // ouverte dans un onglet : rien à faire
       id = win.id;
       // À l'ouverture : taille maximum (ou plus petite si l'écran l'impose), centrée.
@@ -78,9 +80,13 @@ export function useLibraryWindowSize() {
         ...size,
         ...centered(size),
       });
+      if (disposed) return;
       chrome.windows.onBoundsChanged.addListener(onBounds);
     })();
 
-    return () => chrome.windows.onBoundsChanged.removeListener(onBounds);
+    return () => {
+      disposed = true;
+      chrome.windows.onBoundsChanged.removeListener(onBounds);
+    };
   }, []);
 }

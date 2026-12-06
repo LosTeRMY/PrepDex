@@ -2,7 +2,7 @@
 // 1. lit les listes de sujets des sources (lib/smogon-forums.ts), des plus récents jusqu'à l'année demandée ;
 // 2. garde les titres qui peuvent contenir des replays, et les regroupe par tournoi ;
 // 3. ouvre les topics retenus pour y relever les liens de replay (3 à la fois, pour rester discret) ;
-// 4. garde tout en mémoire (chrome.storage.local) : un topic n'est rouvert que si son nombre de réponses a changé.
+// 4. garde tout en mémoire (chrome.storage.local) : un topic n'est rouvert que si son nombre de réponses ou la date de son dernier message a changé.
 // La vérification « Checking your browser » de Smogon arrête la recherche ; la mémoire permet de reprendre.
 
 import {
@@ -32,6 +32,7 @@ export interface CachedThread extends ForumThread {
   multiGen: boolean;
   replayIds?: string[]; // tous formats ; absent tant que le topic n'a pas été ouvert
   readReplies?: number; // nombre de réponses lors de la dernière lecture
+  readLastPost?: number; // date du dernier message lors de la dernière lecture (« 1.2K » réponses ne bouge pas à chaque message)
 }
 type Cache = Record<string, CachedThread>;
 
@@ -140,14 +141,23 @@ export async function scanTournaments(
     [...listed.values()].filter((t) => isCandidate(t.title, t.multiGen)),
   ).filter((g) => !opts.year || g.year === opts.year);
 
-  // 3. Ouverture des topics retenus (seulement les nouveaux ou ceux qui ont de nouvelles réponses)
-  const todo = groups
-    .flatMap((g) => g.threads)
-    .filter(
-      (t) =>
-        t.replies <= MAX_REPLIES &&
-        (!t.replayIds || t.readReplies !== t.replies),
-    );
+  // 3. Ouverture des topics retenus (seulement les nouveaux ou ceux qui ont de nouveaux messages)
+  const threads = groups.flatMap((g) => g.threads);
+  // Topics lus avant que la date soit retenue : la date actuelle sert de référence (pas de relecture de tout)
+  for (const t of threads)
+    if (
+      t.replayIds &&
+      t.readLastPost === undefined &&
+      t.readReplies === t.replies
+    )
+      t.readLastPost = t.lastPostAt;
+  const todo = threads.filter(
+    (t) =>
+      t.replies <= MAX_REPLIES &&
+      (!t.replayIds ||
+        t.readReplies !== t.replies ||
+        t.readLastPost !== t.lastPostAt),
+  );
   let done = 0;
   let failed = 0;
   let unsaved = 0;
@@ -159,6 +169,7 @@ export async function scanTournaments(
         const r = await fetchThreadReplays(t.url);
         t.replayIds = r.replayIds;
         t.readReplies = t.replies;
+        t.readLastPost = t.lastPostAt;
         done++;
       } catch (e) {
         if (e instanceof SmogonCheckError) {

@@ -107,7 +107,10 @@ export async function fetchThreadReplays(
   onProgress: (page: number, pages: number) => void = () => {},
 ): Promise<ThreadReplays> {
   onProgress(1, 1);
-  const first = parseThreadPage(await fetchPage(threadUrl), threadUrl);
+  // Adresse finale : « /threads/3792004/ » redirige vers « /threads/<nom>.3792004/ », où sont les liens de pages
+  const res = await fetchSmogon(threadUrl);
+  threadUrl = threadUrlFromInput(res.url) ?? threadUrl;
+  const first = parseThreadPage(res.html, threadUrl);
   const ids = new Set(first.replayIds);
   for (let p = 2; p <= first.lastPage; p++) {
     onProgress(p, first.lastPage);

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchThreadReplays,
   formatOfReplayId,
   parseThreadPage,
   threadUrlFromInput,
@@ -72,4 +73,28 @@ it("reconnaît le format sur tous les serveurs, ignore les liens d'exemple", () 
       URL_,
     ).replayIds,
   ).toEqual(["smogtours-gen4ou-5"]);
+});
+
+describe("fetchThreadReplays", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("lien sans nom redirigé : lit toutes les pages sous l'adresse finale", async () => {
+    const page = (n: number) =>
+      `<a href="/forums/threads/dpp-ou-last-chance-finals.3792004/page-2">2</a>
+       https://replay.pokemonshowdown.com/smogtours-gen4ou-${n}`;
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      url: url.includes("page-") ? url : URL_,
+      text: async () => page(url.includes("page-2") ? 2 : 1),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await fetchThreadReplays(
+      "https://www.smogon.com/forums/threads/3792004/",
+    );
+    expect(r.pages).toBe(2);
+    expect(r.replayIds).toEqual(["smogtours-gen4ou-1", "smogtours-gen4ou-2"]);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      `${URL_}page-2`,
+      expect.anything(),
+    );
+  });
 });

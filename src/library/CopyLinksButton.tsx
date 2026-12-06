@@ -16,7 +16,7 @@ export default function CopyLinksButton({
   list: Match[];
   scope: "page" | "all";
 }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const links = list.flatMap((m) =>
     m.status === "saved" && m.replayUrl ? [m.replayUrl] : [],
   );
@@ -29,9 +29,13 @@ export default function CopyLinksButton({
       !confirm(`Copy ${links.length} links?`)
     )
       return;
-    await navigator.clipboard.writeText(links.join("\n"));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(links.join("\n"));
+      setState("copied");
+    } catch {
+      setState("failed"); // permission refusée…
+    }
+    setTimeout(() => setState("idle"), 1500);
   }
 
   const n = `${links.length} link${links.length > 1 ? "s" : ""}`;
@@ -45,12 +49,14 @@ export default function CopyLinksButton({
           ? "Copy the replay links of this page, one per line"
           : "Copy the replay links of the whole list (all pages), one per line"
       }>
-      {copied ? <CheckIcon /> : <CopyIcon />}
-      {copied
+      {state === "copied" ? <CheckIcon /> : <CopyIcon />}
+      {state === "copied"
         ? "Copied"
-        : scope === "page"
-          ? `Copy page (${n})`
-          : `Copy all (${n})`}
+        : state === "failed"
+          ? "Copy failed"
+          : scope === "page"
+            ? `Copy page (${n})`
+            : `Copy all (${n})`}
     </button>
   );
 }

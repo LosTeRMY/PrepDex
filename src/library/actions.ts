@@ -167,9 +167,18 @@ async function addEntries(
 ): Promise<void> {
   // Orthographe retenue de chaque nom d'événement saisi
   const events = new Map<string, string | null>();
-  for (const { eventText } of entries)
-    if (!events.has(eventText))
-      events.set(eventText, await resolveEvent(eventText));
+  for (const { eventText } of entries) {
+    if (events.has(eventText)) continue;
+    const resolved = await resolveEvent(eventText);
+    // « Cup » puis « cup » dans le même ajout : une seule orthographe (la première)
+    const same = [...events.values()].find(
+      (e) =>
+        e &&
+        resolved &&
+        e.localeCompare(resolved, "en", { sensitivity: "base" }) === 0,
+    );
+    events.set(eventText, same ?? resolved);
+  }
   const distinct = new Set(events.values());
   report.event = distinct.size === 1 ? [...distinct][0] : null;
   const queue = [...entries];

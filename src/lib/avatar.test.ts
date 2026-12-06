@@ -32,6 +32,9 @@ describe("avatarSrc", () => {
       "https://play.pokemonshowdown.com/sprites/trainers-custom/someplayer.png",
     );
   });
+  it("nom qui existe sur tout objet (constructor) : pas de plantage", () => {
+    expect(avatarSrc("constructor")).toBe("/sprites/trainers/constructor.png");
+  });
   it("vide ou hébergé ailleurs : avatar par défaut", () => {
     expect(avatarSrc(null)).toBe(DEFAULT_AVATAR);
     expect(avatarSrc("")).toBe(DEFAULT_AVATAR);

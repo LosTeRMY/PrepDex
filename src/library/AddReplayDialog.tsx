@@ -40,7 +40,11 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
   const [scanBusy, setScanBusy] = useState(false); // recherche de tournois en cours
   const busy = progress !== null || scanBusy;
   const [batches, setBatches] = useState<TournamentBatch[]>([]); // tournois cochés (From tournaments)
-  const onSelection = useCallback((b: TournamentBatch[]) => setBatches(b), []);
+  // Un choix modifié après un ajout efface le bilan : le bouton Add revient pour la nouvelle sélection
+  const onSelection = useCallback((b: TournamentBatch[]) => {
+    setBatches(b);
+    setReport(null);
+  }, []);
   const batchCount = new Set(batches.flatMap((b) => b.ids)).size;
 
   const threadUrl = threadUrlFromInput(threadText);
@@ -228,7 +232,10 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
                 placeholder="Tier (all)"
                 title="Only replays of this format, e.g. gen4ou. Empty: all formats."
                 value={tier}
-                onChange={(e) => setTier(e.target.value)}
+                onChange={(e) => {
+                  setTier(e.target.value);
+                  setReport(null);
+                }}
                 disabled={busy}
               />
               <button
@@ -285,7 +292,10 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
               list="events-list"
               placeholder="e.g. DPP WCUP 2026"
               value={event}
-              onChange={(e) => setEvent(e.target.value)}
+              onChange={(e) => {
+                setEvent(e.target.value);
+                setReport(null);
+              }}
               disabled={busy}
             />
             <span className="meta">
