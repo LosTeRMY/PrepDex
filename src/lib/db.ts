@@ -11,6 +11,7 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
+    // Nom d'origine (avant Prepdex) gardé : le changer donnerait une base vide
     const req = indexedDB.open("smogtours-watch", 2);
     // Création ou mise à niveau : on ajoute seulement les tables manquantes, les données restent.
     req.onupgradeneeded = () => {

@@ -157,6 +157,7 @@ export default function AddReplayDialog({
         c.otherEvent &&
         `${c.otherEvent} already in another event (${otherNames})`,
       c.invalid && `${c.invalid} invalid`,
+      c.expired && `${c.expired} expired`,
       c.notFound && `${c.notFound} not found`,
     ]
       .filter(Boolean)

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Match } from "../lib/types";
 import CopyImageButton from "./CopyImageButton";
-import { fmtDay, opponentOf, paginate, resultFor } from "./data";
+import { fmtDay, opponentOf, paginate, pct, resultFor } from "./data";
 import { ArrowRightIcon, LoaderIcon } from "./icons";
 import Pager from "./Pager";
 import PokeIcon from "./PokeIcon";
@@ -26,9 +26,8 @@ interface Props {
   onMon: (species: string) => void; // page d'un Pokémon
 }
 
-const wl = (u: { w: number; l: number }) => `${u.w} W – ${u.l} L`;
 const winPct = (u: { w: number; l: number }) =>
-  u.w + u.l ? `${Math.round((u.w / (u.w + u.l)) * 100)}%` : "—";
+  u.w + u.l ? `${pct(u.w, u.w + u.l)}%` : "—";
 
 const TOP = 8; // lignes des blocs Pokémon usage et Leads de l'Overview
 const RECENT = 6; // matchs récents de l'Overview
@@ -315,6 +314,3 @@ export default function PlayerStats(props: Props) {
     </>
   );
 }
-
-const pct = (n: number, total: number) =>
-  total ? Math.round((n / total) * 100) : 0;

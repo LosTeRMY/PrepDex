@@ -41,7 +41,7 @@ let logLoad: Promise<string[]> | null = null; // lecture partagée : deux appels
 let logTimer: ReturnType<typeof setTimeout> | undefined;
 async function log(...parts: unknown[]) {
   const line = `${new Date().toLocaleTimeString("fr-FR")} ${parts.join(" ")}`;
-  console.log("[smogtours-watch]", line);
+  console.log("[prepdex]", line);
   logBuf ??= await (logLoad ??= chrome.storage.local
     .get("log")
     .then((r) => (r.log as string[]) || []));

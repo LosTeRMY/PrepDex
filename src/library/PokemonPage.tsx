@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { moveType } from "../lib/moves";
+import { pct } from "./data";
 import { ArrowLeftIcon } from "./icons";
 import ItemIcon from "./ItemIcon";
 import PokeIcon from "./PokeIcon";
@@ -21,8 +22,7 @@ interface Props {
   onMon: (species: string) => void; // ouvre la page d'un coéquipier
 }
 
-const winPct = (w: number, l: number) =>
-  w + l ? Math.round((w / (w + l)) * 100) : 0;
+const winPct = (w: number, l: number) => pct(w, w + l);
 
 export default function PokemonPage(props: Props) {
   const { species, detail: d } = props;
@@ -134,7 +134,7 @@ export default function PokemonPage(props: Props) {
                   Lead rate {gen("Gen 1–4")}
                 </span>
                 <div className="stat-line">
-                  <strong>{Math.round((d.leads / d.leadGames) * 100)}%</strong>
+                  <strong>{pct(d.leads, d.leadGames)}%</strong>
                   <span className="meta">
                     {d.leads} of {d.leadGames} games ({d.leadW}–{d.leadL})
                   </span>

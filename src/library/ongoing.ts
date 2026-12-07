@@ -7,6 +7,9 @@ import { TIERS } from "../lib/smogon-forums";
 import { scanTournaments } from "./tournaments";
 
 export const ONGOING_KEY = "ongoing";
+// Dernière mise à jour automatique tentée (réussie ou non) : au plus une par 24 h
+export const ONGOING_AUTO_KEY = "ongoingAutoAt";
+export const AUTO_EVERY = 24 * 60 * 60 * 1000;
 const ACTIVE = 14 * 24 * 3600 * 1000; // activité récente : moins de 14 jours
 
 export interface OngoingTournament {

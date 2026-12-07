@@ -48,7 +48,7 @@ export default function Library() {
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou page joueur)
   const [adding, setAdding] = useState(false); // fenêtre « Add replays »
-  const [home, setHome] = useState(false); // écran What's new (l'ouverture se fait sur All matches)
+  const [home, setHome] = useState(true); // écran What's new, page d'accueil (ouverture de la bibliothèque)
   const [since, setSince] = useState<number | null | undefined>(undefined); // visite précédente
   useEffect(() => {
     previousVisit.then(setSince);

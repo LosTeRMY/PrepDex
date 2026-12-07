@@ -27,6 +27,10 @@ export function timeAgo(t: number, now = Date.now()): string {
 }
 
 // « 1 match », « 2 matches »
+// Pourcentage entier (0 si total nul) ; taux de victoire = pct(w, w + l).
+export const pct = (n: number, total: number) =>
+  total ? Math.round((n / total) * 100) : 0;
+
 export const matchCount = (n: number) => `${n} match${n === 1 ? "" : "es"}`;
 
 export const PAGE_SIZE = 15; // matchs par page (All matches, vue joueur, corbeille)
@@ -110,7 +114,7 @@ export function recordOf(p: Player): {
     w: p.w,
     l: p.l,
     total,
-    pct: total ? Math.round((p.w / total) * 100) : 0,
+    pct: pct(p.w, total),
   };
 }
 

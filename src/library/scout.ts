@@ -4,7 +4,7 @@
 import { toID } from "../lib/protocol";
 import type { SideTeam } from "../lib/team";
 import type { Match } from "../lib/types";
-import { resultFor } from "./data";
+import { pct, resultFor } from "./data";
 
 export interface Count {
   name: string;
@@ -98,9 +98,6 @@ export function searchTeams(
     return hay.includes(q);
   });
 }
-
-const pct = (n: number, total: number) =>
-  total ? Math.round((n / total) * 100) : 0;
 
 // Compteur de noms -> liste triée (le plus fréquent d'abord, puis par nom).
 function counts(map: Map<string, number>, total: number): Count[] {

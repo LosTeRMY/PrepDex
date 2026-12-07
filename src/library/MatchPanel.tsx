@@ -90,8 +90,14 @@ export default function MatchPanel(props: Props) {
     [all, accounts, query, result],
   );
   const pg = paginate(list, props.page);
+  // Renommage dans le titre : texte en cours (null = pas en cours) et erreur affichée dessous
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameErr, setRenameErr] = useState("");
+  const renameCancelled = useRef(false); // Échap : le blur qui suit ne valide pas
   // Nouveau joueur : ouvert sur Overview, recherche et filtre Result remis à zéro
   useEffect(() => {
+    setRenaming(null);
+    setRenameErr("");
     setTab("overview");
     setQuery("");
     setResult("");
@@ -179,16 +185,29 @@ export default function MatchPanel(props: Props) {
     record = `${matchCount(player.count)} · ${r.w} W – ${r.l} L${r.total ? ` (${r.pct}%)` : ""}`;
   }
 
-  async function onRename(p: Player) {
-    const name = prompt("Player name:", p.name);
-    if (name === null) return;
+  function startRename(p: Player) {
+    renameCancelled.current = false;
+    setRenameErr("");
+    setRenaming(p.name);
+  }
+  function stopRename() {
+    setRenaming(null);
+    setRenameErr("");
+  }
+  // Validation (clic à côté ou Entrée) ; en cas d'erreur, le champ reste ouvert avec le message
+  async function commitRename(p: Player) {
+    if (renaming === null || renameCancelled.current) return;
+    const name = renaming.trim();
+    if (!name || name === p.name) return stopRename();
     // Deux joueurs ne peuvent pas porter le même nom (comme sur Showdown : casse et espaces ignorés)
     const taken = props.players.find(
       (o) => o.id !== p.id && toID(o.name) === toID(name),
     );
-    if (taken) return alert(`A player named ${taken.name} already exists.`);
+    if (taken)
+      return setRenameErr(`A player named ${taken.name} already exists.`);
     const err = await renamePlayer(p, name);
-    if (err) alert(err);
+    if (err) setRenameErr(err);
+    else stopRename();
   }
 
   function goTo(n: number) {
@@ -232,16 +251,42 @@ export default function MatchPanel(props: Props) {
                   <PlayerAvatar avatar={props.avatar} />
                   <div>
                     <div className="title-line">
-                      <h1>{title}</h1>
-                      <button
-                        type="button"
-                        className="icon-mini"
-                        title="Rename player"
-                        onClick={() => onRename(player)}>
-                        <PencilIcon />
-                      </button>
+                      {renaming !== null ? (
+                        <input
+                          className="title-input"
+                          aria-label="Player name"
+                          autoFocus
+                          size={Math.max(renaming.length, 4)}
+                          value={renaming}
+                          onFocus={(e) => e.currentTarget.select()}
+                          onChange={(e) => {
+                            setRenaming(e.target.value);
+                            setRenameErr("");
+                          }}
+                          onBlur={() => commitRename(player)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.currentTarget.blur();
+                            else if (e.key === "Escape") {
+                              renameCancelled.current = true;
+                              stopRename();
+                            }
+                          }}
+                        />
+                      ) : (
+                        <>
+                          <h1>{title}</h1>
+                          <button
+                            type="button"
+                            className="icon-mini"
+                            title="Rename player"
+                            onClick={() => startRename(player)}>
+                            <PencilIcon />
+                          </button>
+                        </>
+                      )}
                       <span className="meta">{record}</span>
                     </div>
+                    {renameErr && <p className="rename-error">{renameErr}</p>}
                     <PlayerAccounts
                       player={player}
                       players={props.players}

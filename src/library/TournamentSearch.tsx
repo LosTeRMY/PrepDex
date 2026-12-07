@@ -9,6 +9,8 @@ import { roomidOfReplay } from "../lib/protocol";
 import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
 import type { Match } from "../lib/types";
 import { TIERS } from "../lib/smogon-forums";
+import { useStorage } from "../shared/storage";
+import { EXPIRED_KEY } from "./expired";
 import { PencilIcon } from "./icons";
 import {
   scanTournaments,
@@ -66,6 +68,8 @@ export default function TournamentSearch({
   const [names, setNames] = useState<Map<string, string>>(new Map()); // noms d'événement modifiés
   const [open, setOpen] = useState<Set<string>>(new Set()); // tournois dépliés
   const [library, setLibrary] = useState<Set<string>>(new Set());
+  const expiredList = useStorage<string[]>(EXPIRED_KEY, []);
+  const expired = useMemo(() => new Set(expiredList), [expiredList]);
   const [editing, setEditing] = useState<string | null>(null); // tournoi dont on renomme l'événement
   const cancelEdit = useRef(false);
 
@@ -91,7 +95,7 @@ export default function TournamentSearch({
       // Tri figé à la recherche (la liste ne bouge pas pendant un ajout) : ce qui manque d'abord,
       // puis ce qui est déjà dans la bibliothèque, décoché
       const complete = (g: FoundGroup) =>
-        g.ids.every((id) => lib.has(roomidOfReplay(id)));
+        g.ids.every((id) => lib.has(roomidOfReplay(id)) || expired.has(id));
       r.groups.sort((a, b) => Number(complete(a)) - Number(complete(b)));
       setOff(new Set(r.groups.filter(complete).map((g) => g.key)));
       setLibrary(lib);
@@ -105,12 +109,15 @@ export default function TournamentSearch({
     }
   }
 
-  // Replays d'un tournoi : ceux de ses topics cochés, sans doublons
-  const idsOf = (g: FoundGroup, offT: Set<number>) => [
+  // Replays d'un tournoi : ceux de ses topics cochés, sans doublons ; sans les replays disparus
+  // de Showdown (expired.ts), comptés à part (« · 219 expired »)
+  const allIdsOf = (g: FoundGroup, offT: Set<number>) => [
     ...new Set(
       g.threads.filter((t) => !offT.has(t.thread.id)).flatMap((t) => t.ids),
     ),
   ];
+  const idsOf = (g: FoundGroup, offT: Set<number>) =>
+    allIdsOf(g, offT).filter((id) => !expired.has(id));
   const nameOf = (g: FoundGroup) => names.get(g.key) ?? g.name;
 
   // Sélection transmise à la fenêtre (bouton Add)
@@ -123,7 +130,7 @@ export default function TournamentSearch({
           eventText: names.get(g.key) ?? g.name,
         }))
         .filter((b) => b.ids.length),
-    [result, off, offThreads, names],
+    [result, off, offThreads, names, expired],
   );
   useEffect(() => onSelection(batches), [batches, onSelection]);
 
@@ -286,6 +293,7 @@ export default function TournamentSearch({
               <div className="tournament-list">
                 {groups.map((g) => {
                   const ids = idsOf(g, offThreads);
+                  const gone = allIdsOf(g, offThreads).length - ids.length;
                   const have = ids.filter((id) =>
                     library.has(roomidOfReplay(id)),
                   ).length;
@@ -344,6 +352,7 @@ export default function TournamentSearch({
                         <span className="meta">{g.year}</span>
                         <span className="meta num">
                           {ids.length} replay{ids.length > 1 ? "s" : ""}
+                          {gone > 0 && ` · ${gone} expired`}
                         </span>
                         <span
                           className={

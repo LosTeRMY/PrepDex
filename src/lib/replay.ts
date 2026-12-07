@@ -5,6 +5,10 @@ import { REPLAY_BASE, parseReplay } from "./protocol";
 import { extractTeams } from "./team";
 import type { Match } from "./types";
 
+// Le replay n'existe pas (réponse 404 : jamais sauvegardé, expiré ou supprimé), par opposition à une
+// erreur réseau ou un délai dépassé, après lesquels il peut encore être retenté.
+export class ReplayGoneError extends Error {}
+
 const TIMEOUT_MS = 15_000; // un serveur muet ne doit pas bloquer la file d'attente
 
 // Télécharge et lit le replay <id> ("smogtours-gen4ou-123", "gen9ou-456"…).
@@ -16,6 +20,7 @@ export async function fetchReplay(id: string): Promise<Partial<Match>> {
     cache: "no-store",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  if (res.status === 404) throw new ReplayGoneError("replay not found (404)");
   if (!res.ok) throw new Error(`replay not found (${res.status})`);
   const data = await res.json();
   const r = parseReplay(data);

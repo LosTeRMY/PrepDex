@@ -1,4 +1,4 @@
-# Smogtours Watch
+# Prepdex
 
 A Chrome extension for [smogtours](https://smogtours.psim.us), Smogon's Pokémon Showdown tournament server. It tells you when a match starts in the tiers you follow, saves the replay automatically, and keeps a library of every replay, organized by player.
 

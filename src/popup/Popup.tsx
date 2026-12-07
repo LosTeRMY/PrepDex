@@ -27,7 +27,7 @@ export default function Popup() {
       <header className="bar">
         <span className="brand">
           <img src="/icons/icon48.png" alt="" />
-          Smogtours Watch
+          Prepdex
         </span>
         <span className="spacer"></span>
         <StatusPill

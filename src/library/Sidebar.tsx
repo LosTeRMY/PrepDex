@@ -62,7 +62,7 @@ function Sidebar(props: Props) {
       <div className="side-brand">
         <span className="brand">
           <img src="/icons/icon48.png" alt="" />
-          Smogtours Watch
+          Prepdex
         </span>
         <ThemeButton className="side-icon" />
       </div>

@@ -17,10 +17,11 @@ import {
   replayIdOf,
   roomidOfReplay,
 } from "../lib/protocol";
-import { fetchReplay } from "../lib/replay";
+import { fetchReplay, ReplayGoneError } from "../lib/replay";
 import { TEAMS_VERSION } from "../lib/team";
 import type { Match, Player, PlayerGroup } from "../lib/types";
 import { eventsOf } from "./data";
+import { addExpired, expiredReplays } from "./expired";
 
 // Met des matchs à la corbeille (date) ou les restaure (null).
 export async function setDeleted(
@@ -38,7 +39,8 @@ export type AddOutcome =
   | "present" // déjà présent, rien à changer
   | "otherEvent" // déjà présent avec un autre événement : on n'y touche pas (déplacement proposé)
   | "invalid" // ligne qui n'est pas un lien de replay
-  | "notFound"; // replay introuvable ou erreur réseau
+  | "expired" // replay disparu de Showdown (404), mémorisé (expired.ts)
+  | "notFound"; // autre échec (erreur réseau, délai) : retenté au prochain ajout
 
 export interface AddReport {
   counts: Record<AddOutcome, number>;
@@ -68,7 +70,11 @@ async function resolveEvent(text: string): Promise<string | null> {
 
 // Ajoute un replay (tous serveurs). Déjà enregistré : reçoit l'événement s'il n'en a pas.
 // En corbeille il est restauré ; en attente ou non récupéré, complété.
-async function addOne(id: string, event: string | null): Promise<AddResult> {
+async function addOne(
+  id: string,
+  event: string | null,
+  expired: Set<string>,
+): Promise<AddResult> {
   const roomid = roomidOfReplay(id);
   const cur = await getMatch(roomid);
   if (cur?.status === "saved" && !cur.deletedAt) {
@@ -79,7 +85,8 @@ async function addOne(id: string, event: string | null): Promise<AddResult> {
     return { outcome: "updated" };
   }
 
-  const replay = await fetchReplay(id); // introuvable : l'erreur devient « notFound » dans addReplays
+  if (expired.has(id)) return { outcome: "expired" }; // déjà connu comme disparu : pas de nouvel essai
+  const replay = await fetchReplay(id); // échec : « expired » (404) ou « notFound » dans addEntries
   await saveMatch(roomid, {
     ...replay,
     startedAt:
@@ -97,6 +104,7 @@ const emptyReport = (): AddReport => ({
     present: 0,
     otherEvent: 0,
     invalid: 0,
+    expired: 0,
     notFound: 0,
   },
   issues: [],
@@ -181,6 +189,8 @@ async function addEntries(
   }
   const distinct = new Set(events.values());
   report.event = distinct.size === 1 ? [...distinct][0] : null;
+  const expired = await expiredReplays();
+  const gone: string[] = []; // replays trouvés disparus pendant cet ajout
   const queue = [...entries];
   let done = 0;
   onProgress(0, entries.length);
@@ -190,9 +200,12 @@ async function addEntries(
       const event = events.get(next.eventText) ?? null;
       let res: AddResult;
       try {
-        res = await addOne(id, event);
+        res = await addOne(id, event, expired);
       } catch (e) {
-        res = { outcome: "notFound", reason: (e as Error).message };
+        if (e instanceof ReplayGoneError) {
+          res = { outcome: "expired" };
+          gone.push(id);
+        } else res = { outcome: "notFound", reason: (e as Error).message };
       }
       report.counts[res.outcome]++;
       if (res.reason) report.issues.push({ line, reason: res.reason });
@@ -202,6 +215,7 @@ async function addEntries(
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));
+  await addExpired(gone);
   await libraryChanged();
 }
 
@@ -320,7 +334,7 @@ export async function unlinkAccount(p: Player, account: string): Promise<void> {
 export async function exportLibrary(): Promise<void> {
   const kept = ((await allMatches()) as Match[]).filter((m) => !m.deletedAt);
   const data = {
-    app: "smogtours-watch",
+    app: "prepdex",
     version: 2,
     exportedAt: new Date().toISOString(),
     matches: kept,
@@ -331,7 +345,7 @@ export async function exportLibrary(): Promise<void> {
   });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `smogtours-replays-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `prepdex-replays-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

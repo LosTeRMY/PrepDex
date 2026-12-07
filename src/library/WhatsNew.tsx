@@ -1,20 +1,25 @@
 // Écran d'accueil « What's new » (ouvert à l'ouverture de la bibliothèque) :
 // - Ongoing tournaments : tournois des tiers suivis actifs sur Smogon ces 14 derniers jours (ongoing.ts),
-//   lus seulement au clic sur « Update » ; Add ajoute leurs replays sous le nom du tournoi ;
+//   mis à jour tout seuls à l'ouverture si la dernière vérification (ou tentative automatique) date de plus
+//   de 24 h, sinon au clic sur « Update » ; Add ajoute leurs replays sous le nom du tournoi ;
 // - Matches since your last visit : matchs commencés depuis l'ouverture précédente de la bibliothèque.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { roomidOfReplay } from "../lib/protocol";
 import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
 import type { Match } from "../lib/types";
+import { getSettings } from "../shared/settings";
 import { useSettings, useStorage } from "../shared/storage";
 import { addTournamentReplays } from "./actions";
+import { EXPIRED_KEY } from "./expired";
 import { fmtDay, paginate, timeAgo } from "./data";
 import { ArrowRightIcon, LoaderIcon, PlusIcon } from "./icons";
 import MatchRow from "./MatchRow";
 import {
   checkableTiers,
+  AUTO_EVERY,
   checkOngoing,
+  ONGOING_AUTO_KEY,
   ONGOING_KEY,
   type OngoingCheck,
   type OngoingTournament,
@@ -50,8 +55,12 @@ export default function WhatsNew(props: Props) {
       new Set(matches.filter((m) => m.status === "saved").map((m) => m.roomid)),
     [matches],
   );
+  // Replays disparus de Showdown (expired.ts) : jamais comptés comme manquants
+  const expiredList = useStorage<string[]>(EXPIRED_KEY, []);
   const missing = (t: OngoingTournament) =>
-    t.ids.filter((id) => !library.has(roomidOfReplay(id))).length;
+    t.ids.filter(
+      (id) => !library.has(roomidOfReplay(id)) && !expiredList.includes(id),
+    ).length;
 
   // Matchs commencés depuis la visite précédente, du plus récent au plus ancien
   const fresh = useMemo(
@@ -65,12 +74,12 @@ export default function WhatsNew(props: Props) {
   );
   const pg = paginate(fresh, page);
 
-  async function onCheck() {
+  async function onCheck(tiers = settings.tiers) {
     setError(null);
     setNeedsCheck(false);
     setProgress("Starting…");
     try {
-      await checkOngoing(settings.tiers, setProgress);
+      await checkOngoing(tiers, setProgress);
     } catch (e) {
       if (e instanceof SmogonCheckError) setNeedsCheck(true);
       else setError(`Failed: ${(e as Error).message}`);
@@ -78,6 +87,29 @@ export default function WhatsNew(props: Props) {
       setProgress(null);
     }
   }
+
+  // Mise à jour automatique à l'arrivée : seulement si rien n'a été vérifié ni tenté depuis 24 h.
+  // La tentative est notée avant de commencer : un échec (« Checking your browser ») ne relance pas avant 24 h.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current) return;
+    autoStarted.current = true;
+    (async () => {
+      const got = await chrome.storage.local.get([
+        ONGOING_KEY,
+        ONGOING_AUTO_KEY,
+      ]);
+      const last = Math.max(
+        (got[ONGOING_KEY] as OngoingCheck | undefined)?.checkedAt ?? 0,
+        (got[ONGOING_AUTO_KEY] as number | undefined) ?? 0,
+      );
+      const { tiers } = await getSettings();
+      if (Date.now() - last < AUTO_EVERY || !checkableTiers(tiers).length)
+        return;
+      await chrome.storage.local.set({ [ONGOING_AUTO_KEY]: Date.now() });
+      await onCheck(tiers);
+    })();
+  }, []);
 
   async function onAddTournament(t: OngoingTournament) {
     setAdding({ key: t.key, text: "Adding…" });
@@ -137,7 +169,7 @@ export default function WhatsNew(props: Props) {
               <button
                 type="button"
                 className="small-btn"
-                onClick={onCheck}
+                onClick={() => onCheck()}
                 disabled={busy || !tiers.length}>
                 Update
               </button>

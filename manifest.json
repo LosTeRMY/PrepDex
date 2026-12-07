@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Smogtours Watch",
+  "name": "Prepdex",
   "version": "1.1.0",
   "description": "Notifies you when a smogtours match starts in your tiers and archives replays by player.",
   "minimum_chrome_version": "116",
@@ -14,7 +14,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Smogtours Watch",
+    "default_title": "Prepdex",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
