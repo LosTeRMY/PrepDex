@@ -30,8 +30,8 @@ const wl = (u: { w: number; l: number }) => `${u.w} W – ${u.l} L`;
 const winPct = (u: { w: number; l: number }) =>
   u.w + u.l ? `${Math.round((u.w / (u.w + u.l)) * 100)}%` : "—";
 
-const TOP = 6; // lignes des blocs de l'Overview
-const RECENT = 4; // matchs récents de l'Overview
+const TOP = 8; // lignes des blocs Pokémon usage et Leads de l'Overview
+const RECENT = 6; // matchs récents de l'Overview
 
 export default function PlayerStats(props: Props) {
   const { tab, s, list, accounts } = props;
@@ -151,14 +151,14 @@ export default function PlayerStats(props: Props) {
   let body: ReactNode;
   if (tab === "overview") {
     body = (
-      <div className="overview">
+      <div className="overview player-overview">
         <div className={"overview-top" + (hasLeads ? "" : " single")}>
           {block(
-            "Pokémon usage",
+            "Top usage",
             `Top ${Math.min(TOP, s.usage.length)} of ${s.usage.length}`,
             s.usage.length,
             "usage",
-            <table>
+            <table className="dense">
               <thead>
                 <tr>
                   <th>Pokémon</th>
@@ -176,7 +176,7 @@ export default function PlayerStats(props: Props) {
               `Top ${Math.min(TOP, s.leads.length)} of ${s.leads.length}`,
               s.leads.length,
               "leads",
-              <table>
+              <table className="dense">
                 <thead>
                   <tr>
                     <th>Lead</th>
@@ -189,11 +189,11 @@ export default function PlayerStats(props: Props) {
             )}
         </div>
         {block(
-          "Teams by match",
+          "Recent matches",
           `Recent ${recent.length} of ${list.length}`,
           list.length,
           "teams",
-          <table>
+          <table className="dense">
             <thead>
               <tr>
                 <th>Date</th>
@@ -220,7 +220,7 @@ export default function PlayerStats(props: Props) {
                       </span>
                     </td>
                     <td>
-                      vs {opponentOf(m, accounts) || "?"}
+                      vs <strong>{opponentOf(m, accounts) || "?"}</strong>
                       {m.event && <span className="meta"> · {m.event}</span>}
                     </td>
                     <td>
@@ -245,7 +245,7 @@ export default function PlayerStats(props: Props) {
     const pg = paginate(s.usage, usagePage);
     body = (
       <div className="table-wrap">
-        <table ref={tableRef}>
+        <table className="dense" ref={tableRef}>
           <thead>
             <tr>
               <th>Pokémon</th>
@@ -265,7 +265,7 @@ export default function PlayerStats(props: Props) {
     const pg = paginate(s.leads, leadPage);
     body = (
       <div className="table-wrap">
-        <table ref={tableRef}>
+        <table className="dense" ref={tableRef}>
           <thead>
             <tr>
               <th>Lead</th>

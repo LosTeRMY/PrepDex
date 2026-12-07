@@ -1,5 +1,5 @@
 // Une ligne du tableau, selon la vue :
-// - all    : ☐ · Date · Tier · Player 1 · Player 2 · Event · état (gagnant en vert, perdant en rouge)
+// - all    : ☐ · Date · Tier · Player 1 · Player 2 · Event · état (pseudo du gagnant sur fond vert, du perdant sur fond rouge)
 // - player : ☐ · Date · Tier · Result (badge W / L) · Opponent & Event · Team (mini-icônes, lead en premier) · état
 // - trash  : ☐ · Date · Tier · Player 1 · Player 2 · Event
 // Un clic sur la ligne ouvre le replay dans le lecteur (match en cours : sur Showdown).
@@ -94,10 +94,10 @@ export default function MatchRow({
     [canOpen(m) && "clickable", selected && "selected", extra]
       .filter(Boolean)
       .join(" ") || undefined;
-  const playerButton = (name: string, won = false) => (
+  const playerButton = (name: string, extra?: string) => (
     <button
       type="button"
-      className={"plink" + (won ? " won" : "")}
+      className={"plink" + (extra ? " " + extra : "")}
       onClick={(e) => {
         stop(e);
         onSelectPlayer(toID(name));
@@ -151,13 +151,19 @@ export default function MatchRow({
     );
   }
 
-  // Vue all : case colorée selon gagnant / perdant.
+  // Vue all : pseudo sur fond vert (gagnant) ou rouge (perdant), texte simple sans résultat (maquette).
   const playerCell = (name: string | null | undefined) => (
-    <td
-      className={
-        isWinner(m, name) ? "winner" : isLoser(m, name) ? "loser" : undefined
-      }>
-      {name ? playerButton(name, isWinner(m, name)) : "?"}
+    <td className="player-cell">
+      {name
+        ? playerButton(
+            name,
+            isWinner(m, name)
+              ? "name-tag won"
+              : isLoser(m, name)
+                ? "name-tag lost"
+                : undefined,
+          )
+        : "?"}
     </td>
   );
 

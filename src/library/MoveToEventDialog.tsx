@@ -6,15 +6,18 @@ import { useState } from "react";
 import { setMatchesEvent } from "./actions";
 import { matchCount } from "./data";
 import { CloseIcon, MoveIcon } from "./icons";
+import SuggestInput from "./SuggestInput";
 
 export default function MoveToEventDialog({
   roomids,
   current,
+  events,
   onClose,
   onDone,
 }: {
   roomids: string[];
   current: string; // événement filtré, proposé comme point de départ (renommage)
+  events: string[]; // suggestions (tous les événements de la bibliothèque)
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -53,11 +56,11 @@ export default function MoveToEventDialog({
         <div className="dialog-body">
           <label className="field">
             <span className="field-label">Event</span>
-            <input
-              list="events-list"
+            <SuggestInput
+              suggestions={events}
               placeholder="e.g. DPP WCUP 2026"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={setText}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !busy) onMove();
               }}

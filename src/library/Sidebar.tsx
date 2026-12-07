@@ -17,9 +17,8 @@ import ThemeButton from "./ThemeButton";
 
 // Tri des joueurs : un clic passe au suivant
 const SORTS: { value: PlayerSort; label: string }[] = [
-  { value: "count", label: "Most matches" },
-  { value: "az", label: "A–Z" },
   { value: "recent", label: "Latest match" },
+  { value: "count", label: "Most matches" },
 ];
 
 interface Props {

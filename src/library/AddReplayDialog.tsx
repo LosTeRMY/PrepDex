@@ -21,11 +21,18 @@ import {
 } from "./actions";
 import { CheckIcon, CloseIcon, PlusIcon } from "./icons";
 import TournamentSearch, { type TournamentBatch } from "./TournamentSearch";
+import SuggestInput from "./SuggestInput";
 
 type Mode = "link" | "thread" | "tournaments";
 const SMOGON_FORUMS = `${SMOGON_BASE}/forums/`;
 
-export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
+export default function AddReplayDialog({
+  onClose,
+  events,
+}: {
+  onClose: () => void;
+  events: string[]; // suggestions du champ « Save as event »
+}) {
   const [mode, setMode] = useState<Mode>("link");
   const [text, setText] = useState("");
   const [threadText, setThreadText] = useState("");
@@ -310,12 +317,12 @@ export default function AddReplayDialog({ onClose }: { onClose: () => void }) {
           {(mode === "link" || (mode === "thread" && thread)) && (
             <label className="field">
               <span className="field-label">Save as event (optional)</span>
-              <input
-                list="events-list"
+              <SuggestInput
+                suggestions={events}
                 placeholder="e.g. DPP WCUP 2026"
                 value={event}
-                onChange={(e) => {
-                  setEvent(e.target.value);
+                onChange={(v) => {
+                  setEvent(v);
                   setReport(null);
                 }}
                 disabled={busy}

@@ -306,11 +306,12 @@ export async function linkToPlayer(
   await libraryChanged();
 }
 
-// Retire un compte du regroupement ; sans compte, le regroupement est supprimé.
+// Retire un compte du regroupement ; s'il ne reste qu'un compte (ou aucun), le regroupement est supprimé :
+// ce compte redevient un joueur normal, sous son propre pseudo (jamais deux joueurs du même nom).
 export async function unlinkAccount(p: Player, account: string): Promise<void> {
   if (!p.grouped) return;
   const accounts = p.accounts.filter((a) => a !== account);
-  if (accounts.length) await putGroup({ id: p.id, name: p.name, accounts });
+  if (accounts.length > 1) await putGroup({ id: p.id, name: p.name, accounts });
   else await deleteGroup(p.id);
   await libraryChanged();
 }

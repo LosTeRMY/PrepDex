@@ -3,7 +3,9 @@
 // Calculée sur les matchs filtrés (tier / événement, communs à la page joueur). Une section sans donnée est masquée.
 
 import type { ReactNode } from "react";
+import { moveType } from "../lib/moves";
 import { ArrowLeftIcon } from "./icons";
+import ItemIcon from "./ItemIcon";
 import PokeIcon from "./PokeIcon";
 import type { Count, PokemonDetail } from "./scout";
 
@@ -36,9 +38,13 @@ export default function PokemonPage(props: Props) {
     </section>
   );
 
-  // Liste simple : nom à gauche, « 10 (42%) » à droite
-  const countTable = (rows: Count[], onClick?: (name: string) => void) => (
-    <table>
+  // Liste simple : nom à gauche (avec l'icône pour un Pokémon ou un objet), « 10 (42%) » à droite
+  const countTable = (
+    rows: Count[],
+    onClick?: (name: string) => void,
+    items = false,
+  ) => (
+    <table className="dense">
       <tbody>
         {rows.map((c) => (
           <tr
@@ -49,6 +55,11 @@ export default function PokemonPage(props: Props) {
               {onClick ? (
                 <span className="mon">
                   <PokeIcon species={c.name} />
+                  {c.name}
+                </span>
+              ) : items ? (
+                <span className="item-name">
+                  <ItemIcon item={c.name} />
                   {c.name}
                 </span>
               ) : (
@@ -141,7 +152,7 @@ export default function PokemonPage(props: Props) {
                   <span className="meta">
                     {d.moves.length} moves revealed across {d.count} matches
                   </span>,
-                  <table>
+                  <table className="dense">
                     <thead>
                       <tr>
                         <th>Move</th>
@@ -157,7 +168,15 @@ export default function PokemonPage(props: Props) {
                           <td className="num">
                             <span className="usage">
                               <span className="usage-bar wide">
-                                <span style={{ width: `${c.pct}%` }} />
+                                {/* Barre à la couleur du type de l'attaque */}
+                                <span
+                                  className={
+                                    moveType(c.name)
+                                      ? `type-${moveType(c.name)}`
+                                      : undefined
+                                  }
+                                  style={{ width: `${c.pct}%` }}
+                                />
                               </span>
                               {c.pct}%
                             </span>
@@ -173,7 +192,7 @@ export default function PokemonPage(props: Props) {
                   <span className="meta">
                     Revealed together in the same match
                   </span>,
-                  <table>
+                  <table className="dense">
                     <thead>
                       <tr>
                         <th>Pair</th>
@@ -197,7 +216,11 @@ export default function PokemonPage(props: Props) {
             {/* À droite : objets, talents, Téra, coéquipiers */}
             <div className="mon-col">
               {d.items.length > 0 &&
-                section("Items", gen("Gen 2+"), countTable(d.items))}
+                section(
+                  "Items",
+                  gen("Gen 2+"),
+                  countTable(d.items, undefined, true),
+                )}
               {d.abilities.length > 0 &&
                 section("Abilities", gen("Gen 3+"), countTable(d.abilities))}
               {d.teras.length > 0 &&

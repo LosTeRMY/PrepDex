@@ -1,4 +1,4 @@
-// État d'un match, affiché seulement quand il sort de l'ordinaire : live ↗ / fetching… / not fetched ↻.
+// État d'un match, affiché seulement quand il sort de l'ordinaire : live (point vert) / fetching… / not fetched ↻.
 // Un replay enregistré n'affiche rien (la ligne elle-même l'ouvre).
 
 import { useState } from "react";
@@ -15,12 +15,14 @@ export default function StatusCell({ m }: { m: Match }) {
         className="tag live"
         href={`${CLIENT_URL}/${m.roomid}`}
         target="_blank"
-        rel="noopener">
-        live ↗
+        rel="noopener"
+        title="Open on Showdown">
+        live
       </a>
     );
   }
-  if (m.status === "ended") return <span className="tag">fetching…</span>;
+  if (m.status === "ended")
+    return <span className="tag fetching">fetching…</span>;
   if (m.status === "missing") {
     async function retry() {
       setRetrying(true);

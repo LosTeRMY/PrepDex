@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { renamePlayer, setDeleted } from "./actions";
+import { toID } from "../lib/protocol";
 import type { Match, Player } from "../lib/types";
 import CopyLinksButton from "./CopyLinksButton";
 import {
@@ -60,6 +61,7 @@ interface Props {
   tier: string;
   sort: MatchSort;
   events: string[]; // événements de la vue (menu « All events »)
+  allEvents: string[]; // tous les événements (suggestions de Move to event)
   event: string; // événement choisi, "" = aucun
   onEvent: (e: string) => void;
   onAdd: () => void; // ouvre la fenêtre « Add replays »
@@ -88,15 +90,16 @@ export default function MatchPanel(props: Props) {
     [all, accounts, query, result],
   );
   const pg = paginate(list, props.page);
-  // Nouveau joueur : recherche et filtre Result remis à zéro
+  // Nouveau joueur : ouvert sur Overview, recherche et filtre Result remis à zéro
   useEffect(() => {
+    setTab("overview");
     setQuery("");
     setResult("");
     setMon(null);
   }, [player?.id]);
 
-  // Page joueur : onglet affiché (gardé d'un joueur à l'autre) et analyse des équipes
-  const [tab, setTab] = useState<PlayerTab>("teams");
+  // Page joueur : onglet affiché et analyse des équipes
+  const [tab, setTab] = useState<PlayerTab>("overview");
   const [mon, setMon] = useState<string | null>(null); // page Pokémon ouverte
   const scout = useMemo(
     () => (accounts ? scoutPlayer(all, accounts) : null),
@@ -179,6 +182,11 @@ export default function MatchPanel(props: Props) {
   async function onRename(p: Player) {
     const name = prompt("Player name:", p.name);
     if (name === null) return;
+    // Deux joueurs ne peuvent pas porter le même nom (comme sur Showdown : casse et espaces ignorés)
+    const taken = props.players.find(
+      (o) => o.id !== p.id && toID(o.name) === toID(name),
+    );
+    if (taken) return alert(`A player named ${taken.name} already exists.`);
     const err = await renamePlayer(p, name);
     if (err) alert(err);
   }
@@ -234,7 +242,11 @@ export default function MatchPanel(props: Props) {
                       </button>
                       <span className="meta">{record}</span>
                     </div>
-                    <PlayerAccounts player={player} players={props.players} />
+                    <PlayerAccounts
+                      player={player}
+                      players={props.players}
+                      onSelectPlayer={props.onSelectPlayer}
+                    />
                   </div>
                 </div>
                 <div className="page-actions">
@@ -362,10 +374,7 @@ export default function MatchPanel(props: Props) {
                     </span>
                   )}
                   {view !== "trash" && (
-                    <>
-                      <CopyLinksButton list={pg.rows} scope="page" />
-                      <CopyLinksButton list={list} scope="all" />
-                    </>
+                    <CopyLinksButton page={pg.rows} all={list} />
                   )}
                 </div>
               </div>
@@ -399,7 +408,7 @@ export default function MatchPanel(props: Props) {
 
               {/* Tableau des matchs, pagination, message vide */}
               <div className="table-wrap" ref={tableRef}>
-                <table>
+                <table className={view === "player" ? "dense" : undefined}>
                   <thead>
                     <tr>
                       <th className="check">
@@ -477,6 +486,7 @@ export default function MatchPanel(props: Props) {
                 <MoveToEventDialog
                   roomids={targets}
                   current={props.event}
+                  events={props.allEvents}
                   onClose={() => setMoving(false)}
                   onDone={() => {
                     setMoving(false);

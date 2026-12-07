@@ -89,11 +89,8 @@ export function filterPlayers(
   sort: PlayerSort,
 ): Player[] {
   const q = toID(query);
-  // Recherche sur le nom et sur chaque compte du joueur.
-  const list = players.filter(
-    (p) =>
-      !q || toID(p.name).includes(q) || p.accounts.some((a) => a.includes(q)),
-  );
+  // Recherche sur le nom du joueur seulement (pas sur ses comptes liés).
+  const list = players.filter((p) => !q || toID(p.name).includes(q));
   return list.sort((a, b) => {
     if (sort === "count") return b.count - a.count || a.id.localeCompare(b.id);
     if (sort === "recent") return b.last - a.last;

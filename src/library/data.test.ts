@@ -90,13 +90,11 @@ describe("buildPlayers", () => {
 
 describe("filterPlayers", () => {
   const players = buildPlayers(matches, groups);
-  it("trouve un joueur par son nom ou par l'un de ses comptes", () => {
+  it("trouve un joueur par son nom, pas par ses comptes liés", () => {
     expect(filterPlayers(players, "alph", "az").map((p) => p.name)).toEqual([
       "Alpha",
     ]);
-    expect(filterPlayers(players, "altb", "az").map((p) => p.name)).toEqual([
-      "Alpha",
-    ]);
+    expect(filterPlayers(players, "altb", "az")).toEqual([]);
   });
   it("trie par nombre de matchs", () => {
     expect(filterPlayers(players, "", "count").map((p) => p.name)).toEqual([

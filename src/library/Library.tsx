@@ -42,13 +42,13 @@ export default function Library() {
   const [inTrash, setInTrash] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [playerSort, setPlayerSort] = useState<PlayerSort>("az");
+  const [playerSort, setPlayerSort] = useState<PlayerSort>("recent");
   const [tier, setTier] = useState("");
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou page joueur)
   const [adding, setAdding] = useState(false); // fenêtre « Add replays »
-  const [home, setHome] = useState(true); // écran What's new (à l'ouverture)
+  const [home, setHome] = useState(false); // écran What's new (l'ouverture se fait sur All matches)
   const [since, setSince] = useState<number | null | undefined>(undefined); // visite précédente
   useEffect(() => {
     previousVisit.then(setSince);
@@ -187,6 +187,7 @@ export default function Library() {
               tier={tierValue}
               sort={matchSort}
               events={events}
+              allEvents={allEvents}
               event={eventValue}
               onEvent={(e) => {
                 setEvent(e);
@@ -207,13 +208,9 @@ export default function Library() {
           )}
         </>
       </main>
-      {adding && <AddReplayDialog onClose={() => setAdding(false)} />}
-      {/* Suggestions des champs « événement » (ajout de replays, Move to event) */}
-      <datalist id="events-list">
-        {allEvents.map((e) => (
-          <option value={e} key={e} />
-        ))}
-      </datalist>
+      {adding && (
+        <AddReplayDialog events={allEvents} onClose={() => setAdding(false)} />
+      )}
     </>
   );
 }
