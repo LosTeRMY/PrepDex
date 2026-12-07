@@ -22,10 +22,15 @@ export interface Usage {
 
 export interface PokemonDetail extends Usage {
   leads: number; // fois en lead (matchs gen 1-4)
+  leadGames: number; // matchs gen 1-4 où il est présent (base du taux de lead)
+  leadW: number; // bilan des matchs où il était en lead
+  leadL: number;
   items: Count[];
   moves: Count[];
   abilities: Count[];
   teras: Count[];
+  pairs: Count[]; // paires d'attaques révélées dans le même match (« Crunch + Pursuit »)
+  teammates: Count[]; // Pokémon de la même équipe
 }
 
 export interface Scout {
@@ -126,6 +131,11 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
 
   type Acc = Usage & {
     leads: number;
+    leadGames: number;
+    leadW: number;
+    leadL: number;
+    pairs: Map<string, number>;
+    teammates: Map<string, number>;
     items: Map<string, number>;
     moves: Map<string, number>;
     abilities: Map<string, number>;
@@ -158,6 +168,11 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
           w: 0,
           l: 0,
           leads: 0,
+          leadGames: 0,
+          leadW: 0,
+          leadL: 0,
+          pairs: new Map(),
+          teammates: new Map(),
           items: new Map(),
           moves: new Map(),
           abilities: new Map(),
@@ -172,12 +187,20 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
       bump(a.abilities, p.ability);
       bump(a.teras, p.tera);
       for (const move of p.moves) bump(a.moves, move);
+      // Paires : toutes les combinaisons de deux attaques révélées dans ce match, dans l'ordre alphabétique
+      const moves = [...new Set(p.moves)].sort((x, y) => x.localeCompare(y));
+      for (let i = 0; i < moves.length; i++)
+        for (let j = i + 1; j < moves.length; j++)
+          bump(a.pairs, `${moves[i]} + ${moves[j]}`);
+      for (const q of side.pokemon)
+        if (q.species !== p.species) bump(a.teammates, q.species);
     }
 
     // Leads : seulement en gen 1-4, où le lead n'est pas choisi après l'aperçu des équipes.
     const gen = genOf(m.format);
     if (gen && gen <= 4) {
       leadMatches++;
+      for (const p of side.pokemon) mons.get(p.species)!.leadGames++;
       for (const species of side.leads) {
         const l = leads.get(species) ?? {
           species,
@@ -191,7 +214,11 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
         if (r === "loss") l.l++;
         leads.set(species, l);
         const a = mons.get(species);
-        if (a) a.leads++;
+        if (a) {
+          a.leads++;
+          if (r === "win") a.leadW++;
+          if (r === "loss") a.leadL++;
+        }
       }
     }
   }
@@ -207,6 +234,11 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
       w: a.w,
       l: a.l,
       leads: a.leads,
+      leadGames: a.leadGames,
+      leadW: a.leadW,
+      leadL: a.leadL,
+      pairs: counts(a.pairs, a.count),
+      teammates: counts(a.teammates, a.count),
       items: counts(a.items, a.count),
       moves: counts(a.moves, a.count),
       abilities: counts(a.abilities, a.count),

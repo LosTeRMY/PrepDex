@@ -145,6 +145,22 @@ describe("scoutPlayer", () => {
     });
   });
 
+  it("page Pokémon : paires d'attaques, coéquipiers, taux de lead gen 1-4", () => {
+    expect(s.details.Swampert).toMatchObject({
+      leadGames: 2, // matchs a et b (gen 4) ; c est en gen 9
+      leadW: 0,
+      leadL: 1,
+      pairs: [{ name: "Earthquake + Stealth Rock", count: 1, pct: 33 }],
+      teammates: [
+        { name: "Uxie", count: 2, pct: 67 },
+        { name: "Kingambit", count: 1, pct: 33 },
+      ],
+    });
+    expect(s.details.Uxie.pairs).toEqual([
+      { name: "Trick + U-turn", count: 1, pct: 50 },
+    ]);
+  });
+
   it("membres non révélés : taille annoncée moins Pokémon vus", () => {
     const partial = {
       ...matches[0],

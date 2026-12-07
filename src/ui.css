@@ -421,6 +421,18 @@ th.r, td.r { text-align: right; }
 .result { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 20px; border-radius: var(--radius-sm); font-size: var(--fs-label); font-weight: 500; background: var(--surface-container); color: var(--muted); }
 .result.win { background: var(--success-container); color: var(--on-success-container); }
 .result.loss { background: var(--error-container); color: var(--on-error-container); }
+/* Page Pokémon */
+.block-title.spread { justify-content: space-between; }
+.mon-badge { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--secondary-container); }
+.gen-tag { font: 500 var(--fs-label) var(--font-mono); color: var(--muted); }
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-md); }
+.stat { display: flex; flex-direction: column; gap: 4px; padding: var(--sp-md); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-lowest); }
+.stat-label { font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
+.stat-label.spread { display: flex; justify-content: space-between; gap: var(--sp-xs); }
+.stat-line { display: flex; align-items: baseline; gap: var(--sp-sm); font-variant-numeric: tabular-nums; }
+.stat-line strong { font: 600 var(--fs-heading)/24px var(--font-head); color: var(--text); }
+.mon-col { display: flex; flex-direction: column; gap: var(--sp-xl); min-width: 0; }
+.usage-bar.wide { width: 112px; }
 .view-all { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-secondary); }
 .view-all svg { width: 14px; height: 14px; }
 /* Sélection et actions groupées */

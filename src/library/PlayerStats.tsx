@@ -1,6 +1,6 @@
 // Onglets d'analyse de la page joueur : Overview (résumé), Pokémon usage, Leads (matchs gen 1-4).
 // L'onglet Teams (liste des matchs avec les équipes) est le tableau de MatchPanel.
-// Clic sur un Pokémon : sa fiche (objets, attaques, talents, Téra) ; clic sur un match : son replay.
+// Clic sur un Pokémon : sa page (PokemonPage, via onMon) ; clic sur un match : son replay.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Match } from "../lib/types";
@@ -9,7 +9,7 @@ import { fmtDay, opponentOf, paginate, resultFor } from "./data";
 import { ArrowRightIcon, LoaderIcon } from "./icons";
 import Pager from "./Pager";
 import PokeIcon from "./PokeIcon";
-import type { Count, Scout, Usage } from "./scout";
+import type { Scout, Usage } from "./scout";
 import TeamIcons from "./TeamIcons";
 
 export type PlayerTab = "overview" | "teams" | "usage" | "leads";
@@ -23,6 +23,7 @@ interface Props {
   failed: number; // replays illisibles
   onTab: (t: PlayerTab) => void;
   onOpen: (m: Match) => void; // replay dans le lecteur
+  onMon: (species: string) => void; // page d'un Pokémon
 }
 
 const wl = (u: { w: number; l: number }) => `${u.w} W – ${u.l} L`;
@@ -34,8 +35,6 @@ const RECENT = 4; // matchs récents de l'Overview
 
 export default function PlayerStats(props: Props) {
   const { tab, s, list, accounts } = props;
-  const [open, setOpen] = useState<string | null>(null); // fiche Pokémon ouverte
-  const detail = open ? s.details[open] : null;
   const byRoom = useMemo(() => new Map(list.map((m) => [m.roomid, m])), [list]);
 
   // Page des tableaux complets, remise à 1 quand les filtres changent la liste
@@ -77,7 +76,7 @@ export default function PlayerStats(props: Props) {
       <tr
         key={u.species}
         className="clickable"
-        onClick={() => setOpen(u.species)}>
+        onClick={() => props.onMon(u.species)}>
         <td>{mon(u.species)}</td>
         <td className="num r">{u.count}</td>
         {usageCell(u.pct)}
@@ -99,7 +98,7 @@ export default function PlayerStats(props: Props) {
       <tr
         key={u.species}
         className="clickable"
-        onClick={() => setOpen(u.species)}>
+        onClick={() => props.onMon(u.species)}>
         <td>{mon(u.species)}</td>
         {full ? (
           <>
@@ -313,57 +312,9 @@ export default function PlayerStats(props: Props) {
         </div>
       )}
       {body}
-
-      {/* Fiche d'un Pokémon (provisoire : deviendra la page Pokémon) */}
-      {detail && (
-        <div className="overlay" onClick={() => setOpen(null)}>
-          <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <header className="dialog-head">
-              <PokeIcon species={detail.species} />
-              <h2>{detail.species}</h2>
-            </header>
-            <div className="dialog-body">
-              <p className="meta">
-                {detail.count} matches ({detail.pct}%) · {wl(detail)}
-                {detail.leads > 0 && ` · led ${detail.leads} time(s)`}
-              </p>
-              <div className="detail-grid">
-                {countList("Items", detail.items)}
-                {countList("Moves", detail.moves)}
-                {countList("Abilities", detail.abilities)}
-                {countList("Tera types", detail.teras)}
-              </div>
-            </div>
-            <footer className="dialog-actions">
-              <button type="button" onClick={() => setOpen(null)}>
-                Close
-              </button>
-            </footer>
-          </div>
-        </div>
-      )}
     </>
   );
 }
 
 const pct = (n: number, total: number) =>
   total ? Math.round((n / total) * 100) : 0;
-
-function countList(title: string, rows: Count[]) {
-  if (!rows.length) return null;
-  return (
-    <div>
-      <h3>{title}</h3>
-      <ul className="counts">
-        {rows.map((c) => (
-          <li key={c.name}>
-            <span>{c.name}</span>
-            <span className="num">
-              {c.pct}% ({c.count})
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
