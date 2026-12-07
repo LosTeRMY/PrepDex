@@ -17,14 +17,20 @@ export function useEnsureTeams(list: Match[]) {
     );
     if (!todo.length) return;
     for (const m of todo) tried.current.add(m.roomid);
+    // Une erreur ne doit pas bloquer la file : les lots suivants s'exécutent quand même
     queue.current = queue.current.then(async () => {
-      const r = await ensureTeams(todo, (done, total) =>
-        setProgress(
-          done < total ? `Reading replays ${done + 1}/${total}…` : null,
-        ),
-      );
-      setFailed((f) => f + r.failed);
-      setProgress(null);
+      try {
+        const r = await ensureTeams(todo, (done, total) =>
+          setProgress(
+            done < total ? `Reading replays ${done + 1}/${total}…` : null,
+          ),
+        );
+        setFailed((f) => f + r.failed);
+      } catch {
+        setFailed((f) => f + todo.length);
+      } finally {
+        setProgress(null);
+      }
     });
   }, [list]);
 

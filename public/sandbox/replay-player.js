@@ -4,6 +4,8 @@
 // Seule différence : replay-embed.js charge les scripts Showdown tous en même temps, dans le désordre
 // (data/graphics.js pouvait s'exécuter avant js/battledata.js : images d'effets cassées, ex. Stealth Rock).
 // Ici, sandbox/replay.html les charge dans l'ordre, et replay.js appelle Replays.init() une fois le log arrivé.
+// Autre différence : « Go to turn... » ouvre un petit champ à côté du bouton, car prompt() est bloqué
+// dans une page sandbox.
 
 // Les scripts Showdown publient leurs objets via `exports` : à définir avant de les charger.
 window.exports = window;
@@ -150,13 +152,24 @@ this.battle.seekBy(1);
 rewind:function(){
 this.battle.seekBy(-1);
 },
-ffto:function(){var _turn;
-var turn=prompt('Turn?');
-if(!((_turn=turn)!=null&&_turn.trim()))return;
+ffto:function(){
+var battle=this.battle;
+var $old=this.$('.turn-input');
+if($old.length){$old.focus();return;}
+var $input=$('<input class="turn-input" type="text" size="6" placeholder="Turn" aria-label="Turn">');
+this.$('[data-action="ffto"]').after($input);
+$input.focus();
+$input.on('keydown',function(e){
+if(e.key==='Escape'){$input.remove();return;}
+if(e.key!=='Enter')return;
+var turn=$input.val().trim();
+$input.remove();
+if(!turn)return;
 if(turn==='e'||turn==='end'||turn==='f'||turn==='finish')turn=Infinity;
 turn=Number(turn);
-if(isNaN(turn)||turn<0)alert("Invalid turn");
-this.battle.seekTurn(turn);
+if(!isNaN(turn)&&turn>=0)battle.seekTurn(turn);
+});
+$input.on('blur',function(){$input.remove();});
 },
 switchViewpoint:function(){
 this.battle.switchViewpoint();

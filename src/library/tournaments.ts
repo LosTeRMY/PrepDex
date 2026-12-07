@@ -52,6 +52,7 @@ const saveCache = (cache: Cache) => chrome.storage.local.set({ [KEY]: cache });
 type Coverage = Record<string, { from: number; at: number }>;
 const COVERAGE = "smogonListed";
 const MARGIN = 2 * 24 * 3600 * 1000;
+const DAY = 24 * 3600 * 1000;
 const loadCoverage = async (): Promise<Coverage> =>
   ((await chrome.storage.local.get(COVERAGE))[COVERAGE] as
     Coverage | undefined) ?? {};
@@ -120,7 +121,17 @@ async function mergeSeed(cache: Cache, coverage: Coverage): Promise<void> {
       (cur.replayIds || !t.replayIds)
     )
       continue;
-    cache[t.id] = t;
+    // Topic listé depuis la base mais jamais lu : on garde son activité récente et on prend seulement
+    // les replays de la base (la date de lecture, plus ancienne, le fera relire)
+    cache[t.id] =
+      cur && cur.lastPostAt > t.lastPostAt
+        ? {
+            ...cur,
+            replayIds: t.replayIds,
+            readReplies: t.readReplies,
+            readLastPost: t.readLastPost,
+          }
+        : t;
   }
   for (const name of sources)
     if (!coverage[name] || coverage[name].at < seed.asOf)
@@ -179,7 +190,12 @@ async function listSource(
     page = parseForumPage((await fetchSmogon(`${base}page-${n}${query}`)).html);
     threads.push(...page.threads);
   }
-  return { threads, pages: n, complete: n >= page.lastPage || old(page) };
+  // Aucun topic lu (page de vérification, mise en page changée) : la liste n'est pas notée comme complète
+  return {
+    threads,
+    pages: n,
+    complete: threads.length > 0 && (n >= page.lastPage || old(page)),
+  };
 }
 
 // Tournois commencés de l'année « from » à l'année « to » comprises.
@@ -212,7 +228,8 @@ export async function scanTournaments(
     let complete: boolean;
     // Liste déjà lue depuis la date demandée : seulement ce qui a bougé depuis
     const cov = coverage[src.name];
-    const known = !!cov && cov.from <= cutoff;
+    // Un jour de tolérance : « cutoff » est minuit à l'heure locale, la base livrée part de minuit UTC
+    const known = !!cov && cov.from <= cutoff + DAY;
     const until = known ? Math.max(cutoff, cov.at - MARGIN) : cutoff;
     const startedAt = Date.now();
     try {
@@ -264,8 +281,8 @@ export async function scanTournaments(
         at: startedAt,
       };
   }
-  await chrome.storage.local.set({ [COVERAGE]: coverage });
-  await saveCache(cache);
+  // Une seule écriture : la couverture ne doit jamais décrire des topics absents de la mémoire
+  await chrome.storage.local.set({ [KEY]: cache, [COVERAGE]: coverage });
 
   // 2. Tri par le titre et regroupement par tournoi
   const groups = groupThreads(

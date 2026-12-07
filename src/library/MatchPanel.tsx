@@ -153,9 +153,16 @@ export default function MatchPanel(props: Props) {
   useEffect(() => {
     if (headBox.current) headBox.current.indeterminate = pageSome && !pageAll;
   }, [pageSome, pageAll]);
+  // Décocher ne retire que la page affichée : la sélection des autres pages reste
   function togglePage() {
-    if (pageAll) clearSelection();
-    else setChecked(new Set([...checked, ...pageIds]));
+    const cur = allMatching ? list.map((m) => m.roomid) : [...checked];
+    const page = new Set(pageIds);
+    setChecked(
+      new Set(
+        pageAll ? cur.filter((id) => !page.has(id)) : [...cur, ...pageIds],
+      ),
+    );
+    setAllMatching(false);
   }
 
   async function onDelete() {
@@ -288,6 +295,7 @@ export default function MatchPanel(props: Props) {
                     </div>
                     {renameErr && <p className="rename-error">{renameErr}</p>}
                     <PlayerAccounts
+                      key={player.id}
                       player={player}
                       players={props.players}
                       onSelectPlayer={props.onSelectPlayer}
@@ -491,7 +499,7 @@ export default function MatchPanel(props: Props) {
                   <p className="empty">
                     {view === "trash"
                       ? "Trash is empty."
-                      : all.length
+                      : all.length || props.tier || props.event // filtre actif : la bibliothèque n'est pas vide
                         ? "No match found."
                         : "No matches yet. They will appear here as soon as a match in one of your tiers starts."}
                   </p>

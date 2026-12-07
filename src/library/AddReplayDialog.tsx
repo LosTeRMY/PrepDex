@@ -19,6 +19,7 @@ import {
   moveToEvent,
   type AddReport,
 } from "./actions";
+import { formatsOf } from "../lib/smogon-forums";
 import { CheckIcon, CloseIcon, PlusIcon } from "./icons";
 import TournamentSearch, { type TournamentBatch } from "./TournamentSearch";
 import SuggestInput from "./SuggestInput";
@@ -56,15 +57,18 @@ export default function AddReplayDialog({
 
   const threadUrl = threadUrlFromInput(threadText);
   const wanted = tier.trim().toLowerCase();
+  // Formats acceptés : le tier et ses variantes (SV OU : aussi gen9predlcou, gen9dlc1ou), comme From tournaments
+  const accepted = wanted ? formatsOf(wanted) : null;
   const threadIds =
     thread?.replayIds.filter(
-      (id) => !wanted || formatOfReplayId(id) === wanted,
+      (id) => !accepted || accepted.has(formatOfReplayId(id)),
     ) ?? [];
 
   function switchMode(m: Mode) {
     setMode(m);
     setReport(null);
     setError(null);
+    setNeedsCheck(false);
   }
 
   // En cas d'erreur, la fenêtre redevient utilisable (pas de relance auto : une partie a pu être ajoutée).
@@ -167,7 +171,7 @@ export default function AddReplayDialog({
   const ignored = new Map<string, number>();
   for (const id of thread?.replayIds ?? []) {
     const f = formatOfReplayId(id);
-    if (wanted && f !== wanted) ignored.set(f, (ignored.get(f) ?? 0) + 1);
+    if (accepted && !accepted.has(f)) ignored.set(f, (ignored.get(f) ?? 0) + 1);
   }
   const others = [...ignored.values()].reduce((a, b) => a + b, 0);
   const ignoredText = [...ignored]

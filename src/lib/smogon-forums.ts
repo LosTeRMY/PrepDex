@@ -178,9 +178,9 @@ export const TIERS: TierInfo[] = [
 export const tierInfo = (tier: string): TierInfo =>
   TIERS.find((t) => t.tier === tier) ?? TIERS[0];
 
-// Formats des replays d'un tier : le sien et ses variantes
+// Formats des replays d'un tier : le sien et ses variantes (tier inconnu : lui seul)
 export const formatsOf = (tier: string): Set<string> =>
-  new Set([tier, ...(tierInfo(tier).formats ?? [])]);
+  new Set([tier, ...(TIERS.find((t) => t.tier === tier)?.formats ?? [])]);
 
 // Toutes les sources d'un tier : les siennes, puis les communes (et les récentes s'il y a lieu).
 export const sourcesOf = (tier: string): ForumSource[] => {

@@ -248,4 +248,6 @@ it("formatsOf : variantes de SV OU", () => {
     "gen9dlc1ou",
   ]);
   expect([...formatsOf("gen4ou")]).toEqual(["gen4ou"]);
+  // Tier hors liste (saisie libre de From thread) : lui seul, pas les variantes de SV OU
+  expect([...formatsOf("gen4uu")]).toEqual(["gen4uu"]);
 });
