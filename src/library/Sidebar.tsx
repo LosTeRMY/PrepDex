@@ -1,11 +1,17 @@
-// Barre latérale : marque et thème ; All matches et Trash ; joueurs (recherche, tri) ; Export / Import.
+// Barre latérale : marque et thème ; What's new ; All matches et Trash ; joueurs (recherche, tri) ; Export / Import.
 // memo : redessinée seulement si ses props changent (pas à chaque changement de page).
 
 import { memo, type ChangeEvent } from "react";
 import type { Match, Player } from "../lib/types";
 import { exportLibrary, importLibrary } from "./actions";
 import { filterPlayers, type PlayerSort } from "./data";
-import { LibraryIcon, SearchIcon, SortIcon, TrashIcon } from "./icons";
+import {
+  InboxIcon,
+  LibraryIcon,
+  SearchIcon,
+  SortIcon,
+  TrashIcon,
+} from "./icons";
 import PlayerRow from "./PlayerRow";
 import ThemeButton from "./ThemeButton";
 
@@ -23,12 +29,14 @@ interface Props {
   sort: PlayerSort;
   selected: string | null; // joueur sélectionné
   inTrash: boolean;
+  home: boolean; // écran What's new affiché
   allCount: number;
   trashCount: number;
   onSearch: (q: string) => void;
   onSort: (s: PlayerSort) => void;
   onSelect: (id: string | null) => void; // null = All matches
   onTrash: () => void;
+  onHome: () => void;
 }
 
 function Sidebar(props: Props) {
@@ -61,11 +69,19 @@ function Sidebar(props: Props) {
       </div>
 
       <nav className="side-nav">
+        <button
+          type="button"
+          className={"nav-item" + (props.home ? " active" : "")}
+          onClick={props.onHome}>
+          <InboxIcon />
+          <span className="name">What's new</span>
+        </button>
         <span className="side-label">Library</span>
         <button
           type="button"
           className={
-            "nav-item" + (selected === null && !inTrash ? " active" : "")
+            "nav-item" +
+            (!props.home && selected === null && !inTrash ? " active" : "")
           }
           onClick={() => props.onSelect(null)}>
           <LibraryIcon />

@@ -18,8 +18,18 @@ import Sidebar from "./Sidebar";
 import AddReplayDialog from "./AddReplayDialog";
 import MatchPanel from "./MatchPanel";
 import ReplayPanel from "./ReplayPanel";
+import WhatsNew from "./WhatsNew";
 import type { Match } from "../lib/types";
 import type { View } from "./MatchRow";
+
+// Ouverture précédente de la bibliothèque (écran What's new) : lue une seule fois au chargement de la page,
+// puis remplacée par maintenant. null = première ouverture.
+const previousVisit: Promise<number | null> = chrome.storage.local
+  .get("lastVisit")
+  .then(async (r) => {
+    await chrome.storage.local.set({ lastVisit: Date.now() });
+    return (r.lastVisit as number | undefined) ?? null;
+  });
 
 export default function Library() {
   useLibraryWindowSize();
@@ -38,6 +48,11 @@ export default function Library() {
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou page joueur)
   const [adding, setAdding] = useState(false); // fenêtre « Add replays »
+  const [home, setHome] = useState(true); // écran What's new (à l'ouverture)
+  const [since, setSince] = useState<number | null | undefined>(undefined); // visite précédente
+  useEffect(() => {
+    previousVisit.then(setSince);
+  }, []);
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
   const players = useMemo(
@@ -100,16 +115,24 @@ export default function Library() {
 
   // Actions (useCallback : mêmes fonctions d'un rendu à l'autre, pour que PlayerList ne se redessine pas)
   const selectPlayer = useCallback((id: string | null) => {
+    setHome(false);
     setSelected(id);
     setInTrash(false);
     setReplay(null);
     setPage(1);
   }, []);
   const openTrash = useCallback(() => {
+    setHome(false);
     setSelected(null);
     setInTrash(true);
     setReplay(null);
     setPage(1);
+  }, []);
+  const openHome = useCallback(() => {
+    setHome(true);
+    setSelected(null);
+    setInTrash(false);
+    setReplay(null);
   }, []);
 
   return (
@@ -120,52 +143,68 @@ export default function Library() {
           players={players}
           search={search}
           sort={playerSort}
-          selected={view === "player" ? player!.id : null}
-          inTrash={view === "trash"}
+          home={home}
+          selected={!home && view === "player" ? player!.id : null}
+          inTrash={!home && view === "trash"}
           allCount={matches.length}
           trashCount={trash.length}
           onSearch={setSearch}
           onSort={setPlayerSort}
           onSelect={selectPlayer}
           onTrash={openTrash}
+          onHome={openHome}
         />
         <>
           {replay && (
             <ReplayPanel match={replay} onBack={() => setReplay(null)} />
           )}
           {/* Reste monté sous le lecteur : sélection et page conservées au retour */}
-          <MatchPanel
-            hidden={!!replay}
-            onOpen={setReplay}
-            onAllMatches={() => selectPlayer(null)}
-            tierCounts={tierCounts}
-            onAdd={() => setAdding(true)}
-            view={view}
-            player={player}
-            avatar={avatarInfo?.avatar ?? null}
-            players={players}
-            list={list}
-            tiers={tiers}
-            tier={tierValue}
-            sort={matchSort}
-            events={events}
-            event={eventValue}
-            onEvent={(e) => {
-              setEvent(e);
-              setPage(1);
-            }}
-            page={page}
-            onTier={(t) => {
-              setTier(t);
-              setPage(1);
-            }}
-            onSort={(s) => {
-              setMatchSort(s);
-              setPage(1);
-            }}
-            onPage={setPage}
-            onSelectPlayer={selectPlayer}
-          />
+          {home ? (
+            since !== undefined && (
+              <WhatsNew
+                hidden={!!replay}
+                matches={matches}
+                since={since}
+                onAdd={() => setAdding(true)}
+                onAllMatches={() => selectPlayer(null)}
+                onOpen={setReplay}
+                onSelectPlayer={selectPlayer}
+              />
+            )
+          ) : (
+            <MatchPanel
+              hidden={!!replay}
+              onOpen={setReplay}
+              onAllMatches={() => selectPlayer(null)}
+              tierCounts={tierCounts}
+              onAdd={() => setAdding(true)}
+              view={view}
+              player={player}
+              avatar={avatarInfo?.avatar ?? null}
+              players={players}
+              list={list}
+              tiers={tiers}
+              tier={tierValue}
+              sort={matchSort}
+              events={events}
+              event={eventValue}
+              onEvent={(e) => {
+                setEvent(e);
+                setPage(1);
+              }}
+              page={page}
+              onTier={(t) => {
+                setTier(t);
+                setPage(1);
+              }}
+              onSort={(s) => {
+                setMatchSort(s);
+                setPage(1);
+              }}
+              onPage={setPage}
+              onSelectPlayer={selectPlayer}
+            />
+          )}
         </>
       </main>
       {adding && <AddReplayDialog onClose={() => setAdding(false)} />}

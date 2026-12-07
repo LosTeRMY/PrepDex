@@ -12,7 +12,9 @@ import {
   resultFor,
   sortMatches,
   splitTrash,
+  timeAgo,
 } from "./data";
+import { roundOf } from "./ongoing";
 
 // Match enregistré entre p1 et p2 (ids calculés comme dans db.ts).
 const M = (
@@ -203,5 +205,22 @@ describe("pagination", () => {
     expect(pagerItems(5, 10)).toEqual([1, null, 4, 5, 6, null, 10]);
     expect(pagerItems(10, 10)).toEqual([1, null, 8, 9, 10]);
     expect(pagerItems(1, 1)).toEqual([1]);
+  });
+});
+
+describe("timeAgo / roundOf", () => {
+  const now = 10 * 24 * 3600 * 1000;
+  it("temps écoulé", () => {
+    expect(timeAgo(now - 30 * 1000, now)).toBe("just now");
+    expect(timeAgo(now - 5 * 60000, now)).toBe("5 min ago");
+    expect(timeAgo(now - 3 * 3600000, now)).toBe("3 h ago");
+    expect(timeAgo(now - 25 * 3600000, now)).toBe("1 day ago");
+    expect(timeAgo(now - 3 * 24 * 3600000, now)).toBe("3 days ago");
+  });
+  it("étape du tournoi d'après le titre du topic", () => {
+    expect(roundOf("SPL XVI - Week 4")).toBe("Week 4");
+    expect(roundOf("Smogon Tour 38 Semifinals")).toBe("Semifinals");
+    expect(roundOf("DPP Classic IX: Round 4")).toBe("Round 4");
+    expect(roundOf("DPP World Cup 2026 Replays")).toBe("");
   });
 });

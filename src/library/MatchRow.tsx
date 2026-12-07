@@ -26,8 +26,8 @@ interface Props {
   m: Match;
   view: View;
   accounts: string[] | null; // comptes du joueur sélectionné (vue player)
-  selected: boolean;
-  onToggle: (roomid: string) => void;
+  selected?: boolean;
+  onToggle?: (roomid: string) => void; // absent : pas de case à cocher (écran What's new)
   onOpen: (m: Match) => void; // replay dans le lecteur
   onSelectPlayer: (id: string) => void;
 }
@@ -53,11 +53,11 @@ export default function MatchRow({
     else if (canOpen(m)) onOpen(m);
   }
 
-  const checkCell = (
+  const checkCell = onToggle && (
     <td className="check" onClick={stop}>
       <input
         type="checkbox"
-        checked={selected}
+        checked={!!selected}
         onChange={() => onToggle(m.roomid)}
         aria-label="Select this match"
       />

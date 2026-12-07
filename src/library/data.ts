@@ -15,6 +15,17 @@ export const fmtTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
+// Temps écoulé, en anglais : « just now », « 5 min ago », « 3 h ago », « 1 day ago », « 12 days ago »
+export function timeAgo(t: number, now = Date.now()): string {
+  const min = Math.floor((now - t) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "1 day ago" : `${d} days ago`;
+}
+
 // « 1 match », « 2 matches »
 export const matchCount = (n: number) => `${n} match${n === 1 ? "" : "es"}`;
 
