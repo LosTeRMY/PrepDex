@@ -1,6 +1,6 @@
 // Une ligne du tableau, selon la vue :
 // - all    : ☐ · Date · Tier · Player 1 · Player 2 · Event · état (gagnant en vert, perdant en rouge)
-// - player : ☐ · Date · Tier · Opponent · Event · état (ligne en dégradé vert si victoire, rouge si défaite)
+// - player : ☐ · Date · Tier · Result (badge W / L) · Opponent & Event · Team (mini-icônes, lead en premier) · état
 // - trash  : ☐ · Date · Tier · Player 1 · Player 2 · Event
 // Un clic sur la ligne ouvre le replay dans le lecteur (match en cours : sur Showdown).
 // La case coche la ligne pour les actions groupées ; un nom de joueur ouvre sa page.
@@ -16,7 +16,9 @@ import {
   opponentOf,
   resultFor,
 } from "./data";
+import { teamOf } from "./scout";
 import StatusCell from "./StatusCell";
+import TeamIcons from "./TeamIcons";
 
 export type View = "all" | "player" | "trash";
 
@@ -120,15 +122,30 @@ export default function MatchRow({
   if (view === "player" && accounts) {
     const opp = opponentOf(m, accounts);
     const r = resultFor(m, accounts);
-    const result =
-      r.cls === "win" ? "row-win" : r.cls === "loss" ? "row-loss" : undefined;
+    const team = teamOf(m, accounts);
     return (
-      <tr className={cls(result)} onClick={open}>
+      <tr className={cls()} onClick={open}>
         {checkCell}
         {dateCell}
         {tierCell}
-        <td>{opp ? playerButton(opp) : "?"}</td>
-        {eventCell}
+        <td>
+          <span className={"result " + r.cls}>
+            {r.cls === "win" ? "W" : r.cls === "loss" ? "L" : "–"}
+          </span>
+        </td>
+        <td className="opp-event">
+          vs {opp ? playerButton(opp) : "?"}
+          {m.event && <span className="meta"> · {m.event}</span>}
+        </td>
+        <td className="team-cell">
+          {team && (
+            <TeamIcons
+              species={team.species}
+              leads={team.leads}
+              missing={team.missing}
+            />
+          )}
+        </td>
         {statusCell}
       </tr>
     );

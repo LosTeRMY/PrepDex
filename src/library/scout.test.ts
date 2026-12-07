@@ -90,9 +90,24 @@ describe("scoutPlayer", () => {
   it("bilan et équipes, une ligne par match, du plus récent au plus ancien", () => {
     expect(s).toMatchObject({ analysed: 3, pending: 0, w: 2, l: 1 });
     expect(s.teams).toEqual([
-      { roomid: "b", species: ["Swampert", "Uxie"], missing: 0 },
-      { roomid: "c", species: ["Kingambit", "Swampert"], missing: 0 },
-      { roomid: "a", species: ["Uxie", "Swampert"], missing: 0 },
+      {
+        roomid: "b",
+        species: ["Swampert", "Uxie"],
+        leads: ["Swampert"],
+        missing: 0,
+      },
+      {
+        roomid: "c",
+        species: ["Kingambit", "Swampert"],
+        leads: ["Kingambit"],
+        missing: 0,
+      },
+      {
+        roomid: "a",
+        species: ["Uxie", "Swampert"],
+        leads: ["Uxie"],
+        missing: 0,
+      },
     ]);
   });
 

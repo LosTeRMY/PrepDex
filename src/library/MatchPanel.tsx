@@ -1,7 +1,8 @@
 // Partie droite : titre (joueur / All matches / Trash), filtres, tableau, pagination.
+// Page joueur : onglets Overview · Teams (ce tableau, avec les équipes) · Pokémon usage · Leads (PlayerStats).
 
-import { useEffect, useRef, useState } from "react";
-import { setDeleted } from "./actions";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { renamePlayer, setDeleted } from "./actions";
 import type { Match, Player } from "../lib/types";
 import CopyLinksButton from "./CopyLinksButton";
 import {
@@ -12,17 +13,29 @@ import {
   type MatchSort,
 } from "./data";
 import MatchRow, { type View } from "./MatchRow";
-import { MoveIcon, PlusIcon, RestoreIcon, TrashIcon } from "./icons";
+import {
+  ArrowLeftIcon,
+  LoaderIcon,
+  PencilIcon,
+  SearchIcon,
+  MoveIcon,
+  PlusIcon,
+  RestoreIcon,
+  TrashIcon,
+} from "./icons";
 import MoveToEventDialog from "./MoveToEventDialog";
 import Pager from "./Pager";
 import PlayerAvatar from "./PlayerAvatar";
 import PlayerAccounts from "./PlayerAccounts";
+import PlayerStats, { type PlayerTab } from "./PlayerStats";
+import { scoutPlayer, searchTeams } from "./scout";
+import { useEnsureTeams } from "./useEnsureTeams";
 import TierEventFilters from "./TierEventFilters";
 
 // Après la colonne de la case à cocher
 const HEADS: Record<View, string[]> = {
   all: ["Date", "Tier", "Player 1", "Player 2", "Event", ""],
-  player: ["Date", "Tier", "Opponent", "Event", ""],
+  player: ["Date", "Tier", "Result", "Opponent & Event", "Team", ""],
   trash: ["Date", "Tier", "Player 1", "Player 2", "Event"],
 };
 
@@ -41,7 +54,6 @@ interface Props {
   events: string[]; // événements de la vue (menu « All events »)
   event: string; // événement choisi, "" = aucun
   onEvent: (e: string) => void;
-  onScout: () => void; // ouvre l'écran Scouting (vue joueur)
   onAdd: () => void; // ouvre la fenêtre « Add replays »
   page: number;
   onTier: (t: string) => void;
@@ -49,20 +61,53 @@ interface Props {
   onPage: (n: number) => void;
   onSelectPlayer: (id: string) => void;
   onOpen: (m: Match) => void; // ouvre le replay dans le lecteur
+  onAllMatches: () => void; // retour à All matches (page joueur)
+  tierCounts: Record<string, number> | null; // page joueur : matchs par tier (menu Tier)
   hidden: boolean; // lecteur ouvert par-dessus
 }
 
 export default function MatchPanel(props: Props) {
-  const { view, player, list } = props;
+  const { view, player } = props;
+  const all = props.list; // liste filtrée par tier / événement (analyses de la page joueur)
   const tableRef = useRef<HTMLDivElement>(null); // pour remonter en haut du tableau au changement de page
+  const accounts = view === "player" && player ? player.accounts : null;
+
+  // Onglet Teams : recherche (Pokémon, adversaire, événement) et filtre Result, en plus de tier / événement
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<"" | "win" | "loss">("");
+  const list = useMemo(
+    () => (accounts ? searchTeams(all, accounts, query, result) : all),
+    [all, accounts, query, result],
+  );
   const pg = paginate(list, props.page);
+  // Nouveau joueur : recherche et filtre Result remis à zéro
+  useEffect(() => {
+    setQuery("");
+    setResult("");
+  }, [player?.id]);
+
+  // Page joueur : onglet affiché (gardé d'un joueur à l'autre) et analyse des équipes
+  const [tab, setTab] = useState<PlayerTab>("teams");
+  const scout = useMemo(
+    () => (accounts ? scoutPlayer(all, accounts) : null),
+    [all, accounts],
+  );
+  const shownTab: PlayerTab =
+    tab === "leads" && !scout?.leads.length ? "overview" : tab;
+  const stats = scout && shownTab !== "teams" ? shownTab : null;
+  // Équipes manquantes : toute la liste pour les analyses, seulement la page affichée pour Teams
+  const toRead = useMemo(
+    () => (!accounts ? [] : stats ? all : pg.rows),
+    [accounts, stats, all, list, pg.page],
+  );
+  const teams = useEnsureTeams(toRead);
 
   // Sélection (actions groupées) : cases cochées, ou toute la liste filtrée (« Select all N matching »).
   // Vidée quand on change de vue ou de filtre.
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
   const [moving, setMoving] = useState(false); // fenêtre « Move to event »
-  const scope = `${view}|${player?.id ?? ""}|${props.tier}|${props.event}`;
+  const scope = `${view}|${player?.id ?? ""}|${props.tier}|${props.event}|${query}|${result}`;
   useEffect(() => clearSelection(), [scope]);
 
   function clearSelection() {
@@ -121,6 +166,13 @@ export default function MatchPanel(props: Props) {
     record = `${matchCount(player.count)} · ${r.w} W – ${r.l} L${r.total ? ` (${r.pct}%)` : ""}`;
   }
 
+  async function onRename(p: Player) {
+    const name = prompt("Player name:", p.name);
+    if (name === null) return;
+    const err = await renamePlayer(p, name);
+    if (err) alert(err);
+  }
+
   function goTo(n: number) {
     props.onPage(n);
     if (tableRef.current) tableRef.current.scrollTop = 0;
@@ -133,175 +185,276 @@ export default function MatchPanel(props: Props) {
   return (
     <section className="detail" hidden={props.hidden}>
       {/* En-tête : titre et bilan, actions principales */}
-      <header className="page-head">
-        <div className="page-title">
-          {view === "player" && player && (
-            <PlayerAvatar avatar={props.avatar} />
-          )}
-          <div>
-            <div className="title-line">
-              <h1>{title}</h1>
-              <span className="meta">{record}</span>
+      {view === "player" && player ? (
+        // Page joueur : retour, puis identité (avatar, nom, bilan, comptes liés) et filtres communs aux onglets
+        <header className="page-head player-head">
+          <button
+            type="button"
+            className="back-link"
+            onClick={props.onAllMatches}>
+            <ArrowLeftIcon />
+            All matches
+          </button>
+          <div className="player-head-row">
+            <div className="page-title">
+              <PlayerAvatar avatar={props.avatar} />
+              <div>
+                <div className="title-line">
+                  <h1>{title}</h1>
+                  <button
+                    type="button"
+                    className="icon-mini"
+                    title="Rename player"
+                    onClick={() => onRename(player)}>
+                    <PencilIcon />
+                  </button>
+                  <span className="meta">{record}</span>
+                </div>
+                <PlayerAccounts player={player} players={props.players} />
+              </div>
             </div>
-            {view === "player" && player && (
-              <PlayerAccounts
-                player={player}
-                players={props.players}
-                onSelectPlayer={props.onSelectPlayer}
-              />
+            <div className="page-actions">
+              <TierEventFilters {...props} />
+            </div>
+          </div>
+        </header>
+      ) : (
+        <header className="page-head">
+          <div className="title-line">
+            <h1>{title}</h1>
+            <span className="meta">{record}</span>
+          </div>
+          {view === "all" && (
+            <div className="page-actions">
+              <button type="button" className="primary" onClick={props.onAdd}>
+                <PlusIcon />
+                Add replays
+              </button>
+            </div>
+          )}
+        </header>
+      )}
+
+      {/* Onglets de la page joueur */}
+      {scout && (
+        <nav className="page-tabs" role="tablist">
+          {(
+            [
+              ["overview", "Overview"],
+              ["teams", `Teams (${all.length})`],
+              ["usage", `Pokémon usage (${scout.usage.length})`],
+              ...(scout.leads.length
+                ? [["leads", `Leads (${scout.leads.length})`]]
+                : []),
+            ] as [PlayerTab, string][]
+          ).map(([t, label]) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={shownTab === t}
+              className={shownTab === t ? "active" : undefined}
+              key={t}
+              onClick={() => setTab(t)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {stats ? (
+        <PlayerStats
+          tab={stats}
+          s={scout!}
+          list={all}
+          accounts={accounts!}
+          progress={teams.progress}
+          failed={teams.failed}
+          onTab={setTab}
+          onOpen={props.onOpen}
+        />
+      ) : (
+        <>
+          {/* Barre de filtres : tier, événement, tri ; à droite, position dans la liste et copie des liens */}
+          <div className="toolbar">
+            <div className="toolbar-group">
+              {view === "player" ? (
+                <>
+                  <div className="search-box toolbar-search">
+                    <SearchIcon />
+                    <input
+                      type="search"
+                      placeholder="Filter Pokémon, opponent, event…"
+                      value={query}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        props.onPage(1);
+                      }}
+                    />
+                  </div>
+                  <label className="filter">
+                    <span>Result</span>
+                    <select
+                      value={result}
+                      onChange={(e) => {
+                        setResult(e.target.value as "" | "win" | "loss");
+                        props.onPage(1);
+                      }}>
+                      <option value="">All</option>
+                      <option value="win">Wins only</option>
+                      <option value="loss">Losses only</option>
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <TierEventFilters {...props} />
+              )}
+              <label className="filter">
+                <span>Sort</span>
+                <select
+                  value={props.sort}
+                  onChange={(e) => props.onSort(e.target.value as MatchSort)}>
+                  <option value="date">Newest first</option>
+                  <option value="opp">Opponent</option>
+                  <option value="tier">Tier</option>
+                </select>
+              </label>
+            </div>
+            <div className="toolbar-group">
+              {accounts && teams.progress && (
+                <span className="meta loading">
+                  <LoaderIcon /> {teams.progress}
+                </span>
+              )}
+              {list.length > 0 && (
+                <span className="meta num">
+                  Showing {first}–{last} of {list.length}
+                  {accounts && " · Lead first"}
+                </span>
+              )}
+              {view !== "trash" && (
+                <>
+                  <CopyLinksButton list={pg.rows} scope="page" />
+                  <CopyLinksButton list={list} scope="all" />
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Toute la page cochée : proposer d'étendre la sélection à toute la liste filtrée */}
+          {pageAll && list.length > pageIds.length && (
+            <div className="select-banner">
+              {allMatching ? (
+                <>
+                  All {list.length} matches are selected.
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={clearSelection}>
+                    Clear selection
+                  </button>
+                </>
+              ) : (
+                <>
+                  All {pageIds.length} matches on this page are selected.
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => setAllMatching(true)}>
+                    Select all {list.length} matching
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Tableau des matchs, pagination, message vide */}
+          <div className="table-wrap" ref={tableRef}>
+            <table>
+              <thead>
+                <tr>
+                  <th className="check">
+                    <input
+                      ref={headBox}
+                      type="checkbox"
+                      checked={pageAll}
+                      onChange={togglePage}
+                      disabled={!pageIds.length}
+                      aria-label="Select this page"
+                    />
+                  </th>
+                  {HEADS[view].map((h, i) => (
+                    <th key={i}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {pg.rows.map((m) => (
+                  <MatchRow
+                    key={m.roomid}
+                    m={m}
+                    view={view}
+                    accounts={player?.accounts ?? null}
+                    selected={isChecked(m.roomid)}
+                    onToggle={toggle}
+                    onOpen={props.onOpen}
+                    onSelectPlayer={props.onSelectPlayer}
+                  />
+                ))}
+              </tbody>
+            </table>
+            <Pager page={pg.page} pages={pg.pages} onPage={goTo} />
+            {!list.length && (
+              <p className="empty">
+                {view === "trash"
+                  ? "Trash is empty."
+                  : all.length
+                    ? "No match found."
+                    : "No matches yet. They will appear here as soon as a match in one of your tiers starts."}
+              </p>
             )}
           </div>
-        </div>
-        <div className="page-actions">
-          {view === "player" && (
-            <button type="button" onClick={props.onScout}>
-              Scouting
-            </button>
-          )}
-          {view !== "trash" && (
-            <button type="button" className="primary" onClick={props.onAdd}>
-              <PlusIcon />
-              Add replays
-            </button>
-          )}
-        </div>
-      </header>
 
-      {/* Barre de filtres : tier, événement, tri ; à droite, position dans la liste et copie des liens */}
-      <div className="toolbar">
-        <div className="toolbar-group">
-          <TierEventFilters {...props} />
-          <label className="filter">
-            <span>Sort</span>
-            <select
-              value={props.sort}
-              onChange={(e) => props.onSort(e.target.value as MatchSort)}>
-              <option value="date">Newest first</option>
-              <option value="opp">Opponent</option>
-              <option value="tier">Tier</option>
-            </select>
-          </label>
-        </div>
-        <div className="toolbar-group">
-          {list.length > 0 && (
-            <span className="meta num">
-              Showing {first}–{last} of {list.length}
-            </span>
-          )}
-          {view !== "trash" && (
-            <>
-              <CopyLinksButton list={pg.rows} scope="page" />
-              <CopyLinksButton list={list} scope="all" />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Toute la page cochée : proposer d'étendre la sélection à toute la liste filtrée */}
-      {pageAll && list.length > pageIds.length && (
-        <div className="select-banner">
-          {allMatching ? (
-            <>
-              All {list.length} matches are selected.
-              <button type="button" className="link" onClick={clearSelection}>
-                Clear selection
-              </button>
-            </>
-          ) : (
-            <>
-              All {pageIds.length} matches on this page are selected.
+          {/* Barre des actions groupées, flottante en bas tant qu'il y a une sélection */}
+          {targets.length > 0 && (
+            <div className="bulk-bar">
+              <span className="bulk-count">{targets.length} selected</span>
+              {view === "trash" ? (
+                <button type="button" onClick={onRestore}>
+                  <RestoreIcon />
+                  Restore
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => setMoving(true)}>
+                    <MoveIcon />
+                    Move to event
+                  </button>
+                  <button type="button" onClick={onDelete}>
+                    <TrashIcon />
+                    Delete
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                className="link"
-                onClick={() => setAllMatching(true)}>
-                Select all {list.length} matching
+                className="bulk-clear"
+                onClick={clearSelection}>
+                Clear
               </button>
-            </>
+            </div>
           )}
-        </div>
-      )}
-
-      {/* Tableau des matchs, pagination, message vide */}
-      <div className="table-wrap" ref={tableRef}>
-        <table>
-          <thead>
-            <tr>
-              <th className="check">
-                <input
-                  ref={headBox}
-                  type="checkbox"
-                  checked={pageAll}
-                  onChange={togglePage}
-                  disabled={!pageIds.length}
-                  aria-label="Select this page"
-                />
-              </th>
-              {HEADS[view].map((h, i) => (
-                <th key={i}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {pg.rows.map((m) => (
-              <MatchRow
-                key={m.roomid}
-                m={m}
-                view={view}
-                accounts={player?.accounts ?? null}
-                selected={isChecked(m.roomid)}
-                onToggle={toggle}
-                onOpen={props.onOpen}
-                onSelectPlayer={props.onSelectPlayer}
-              />
-            ))}
-          </tbody>
-        </table>
-        <Pager page={pg.page} pages={pg.pages} onPage={goTo} />
-        {!list.length && (
-          <p className="empty">
-            {view === "trash"
-              ? "Trash is empty."
-              : "No matches yet. They will appear here as soon as a match in one of your tiers starts."}
-          </p>
-        )}
-      </div>
-
-      {/* Barre des actions groupées, flottante en bas tant qu'il y a une sélection */}
-      {targets.length > 0 && (
-        <div className="bulk-bar">
-          <span className="bulk-count">{targets.length} selected</span>
-          {view === "trash" ? (
-            <button type="button" onClick={onRestore}>
-              <RestoreIcon />
-              Restore
-            </button>
-          ) : (
-            <>
-              <button type="button" onClick={() => setMoving(true)}>
-                <MoveIcon />
-                Move to event
-              </button>
-              <button type="button" onClick={onDelete}>
-                <TrashIcon />
-                Delete
-              </button>
-            </>
+          {moving && (
+            <MoveToEventDialog
+              roomids={targets}
+              current={props.event}
+              onClose={() => setMoving(false)}
+              onDone={() => {
+                setMoving(false);
+                clearSelection();
+              }}
+            />
           )}
-          <button type="button" className="bulk-clear" onClick={clearSelection}>
-            Clear
-          </button>
-        </div>
-      )}
-      {moving && (
-        <MoveToEventDialog
-          roomids={targets}
-          current={props.event}
-          onClose={() => setMoving(false)}
-          onDone={() => {
-            setMoving(false);
-            clearSelection();
-          }}
-        />
+        </>
       )}
     </section>
   );

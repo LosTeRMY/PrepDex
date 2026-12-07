@@ -8,18 +8,26 @@ export interface TierEventProps {
   events: string[];
   event: string;
   onEvent: (e: string) => void;
+  // Page joueur : nombre de matchs par tier ; le menu ne montre alors que ses tiers, avec leur nombre
+  tierCounts?: Record<string, number> | null;
 }
 
 export default function TierEventFilters(p: TierEventProps) {
+  const counts = p.tierCounts;
+  const tiers = counts
+    ? p.tiers.filter((t) => counts[t] || t === p.tier)
+    : p.tiers;
+  const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+  const label = (t: string) => (counts ? `${t} (${counts[t] ?? 0})` : t);
   return (
     <>
       <label className="filter">
         <span>Tier</span>
         <select value={p.tier} onChange={(e) => p.onTier(e.target.value)}>
-          <option value="">All tiers</option>
-          {p.tiers.map((t) => (
+          <option value="">All tiers{counts ? ` (${total})` : ""}</option>
+          {tiers.map((t) => (
             <option value={t} key={t}>
-              {t}
+              {label(t)}
             </option>
           ))}
         </select>

@@ -31,11 +31,17 @@ export interface PokemonDetail extends Usage {
 export interface Scout {
   analysed: number; // matchs dont l'équipe du joueur est connue
   pending: number; // matchs sans équipe extraite (replay illisible)
+  leadMatches: number; // matchs gen 1-4 analysés (base des % de leads)
   w: number;
   l: number;
   // Une ligne par match, du plus récent au plus ancien ; missing = membres non révélés (gen 1-4),
   // d'après la taille annoncée de l'équipe.
-  teams: { roomid: string; species: string[]; missing: number }[];
+  teams: {
+    roomid: string;
+    species: string[];
+    leads: string[];
+    missing: number;
+  }[];
   usage: Usage[]; // du plus joué au moins joué
   leads: Usage[]; // leads des matchs gen 1-4 seulement (vide sinon)
   details: Record<string, PokemonDetail>; // fiche de chaque Pokémon
@@ -51,6 +57,41 @@ export function sideOf(m: Match, accounts: string[]): SideTeam | null {
   if (accounts.includes(toID(m.p1))) return m.teams.p1;
   if (accounts.includes(toID(m.p2))) return m.teams.p2;
   return null;
+}
+
+// Équipe du joueur en espèces, ses leads, et nombre de membres non révélés (gen 1-4) d’après la taille annoncée.
+export function teamOf(
+  m: Match,
+  accounts: string[],
+): { species: string[]; leads: string[]; missing: number } | null {
+  const side = sideOf(m, accounts);
+  if (!side) return null;
+  return {
+    species: side.pokemon.map((p) => p.species),
+    leads: side.leads,
+    missing: Math.max(0, (side.size ?? 0) - side.pokemon.length),
+  };
+}
+
+// Onglet Teams : recherche dans les Pokémon du joueur, le nom de l’adversaire et l’événement (casse ignorée),
+// et filtre par résultat ("" = tous).
+export function searchTeams(
+  list: Match[],
+  accounts: string[],
+  query: string,
+  result: "" | "win" | "loss",
+): Match[] {
+  const q = query.trim().toLowerCase();
+  if (!q && !result) return list;
+  return list.filter((m) => {
+    if (result && resultFor(m, accounts).cls !== result) return false;
+    if (!q) return true;
+    const opp = accounts.includes(toID(m.p1)) ? m.p2 : m.p1;
+    const hay = [opp, m.event, ...(teamOf(m, accounts)?.species ?? [])]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
 }
 
 const pct = (n: number, total: number) =>
@@ -74,6 +115,7 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
   const scout: Scout = {
     analysed: 0,
     pending: 0,
+    leadMatches: 0,
     w: 0,
     l: 0,
     teams: [],
@@ -103,11 +145,8 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
     const r = resultFor(m, accounts).cls;
     if (r === "win") scout.w++;
     if (r === "loss") scout.l++;
-    scout.teams.push({
-      roomid: m.roomid,
-      species: side.pokemon.map((p) => p.species),
-      missing: Math.max(0, (side.size ?? 0) - side.pokemon.length),
-    });
+    const team = teamOf(m, accounts)!;
+    scout.teams.push({ roomid: m.roomid, ...team });
 
     for (const p of side.pokemon) {
       let a = mons.get(p.species);
@@ -177,6 +216,7 @@ export function scoutPlayer(list: Match[], accounts: string[]): Scout {
   scout.usage = [...mons.values()]
     .map(({ species, count, pct, w, l }) => ({ species, count, pct, w, l }))
     .sort(byCount);
+  scout.leadMatches = leadMatches;
   scout.leads = [...leads.values()]
     .map((l) => ({ ...l, pct: pct(l.count, leadMatches) }))
     .sort(byCount);

@@ -161,6 +161,16 @@ export function ArrowLeftIcon() {
   );
 }
 
+// arrow-right
+export function ArrowRightIcon() {
+  return (
+    <svg {...base}>
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
 // external-link
 export function ExternalIcon() {
   return (

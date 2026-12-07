@@ -228,7 +228,6 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 .page-title .avatar { width: 56px; height: 56px; }
 .title-line { display: flex; align-items: baseline; gap: var(--sp-md); white-space: nowrap; }
 .title-line h1 { overflow: hidden; text-overflow: ellipsis; }
-.page-head .accounts { margin-top: var(--sp-xs); }
 .page-actions { display: flex; align-items: center; gap: var(--sp-sm); flex: none; }
 .page-actions button { white-space: nowrap; }
 
@@ -255,9 +254,6 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 .detail > .table-wrap tbody tr:hover { background-color: var(--surface-low); }
 td.num .time { margin-left: 4px; color: var(--outline); }
 .detail[hidden] { display: none; }
-.detail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
-.detail-head h1 { font-size: var(--fs-title); }
-.filters { display: flex; gap: 6px; }
 .table-wrap { flex: 1; overflow: auto; padding: 0 20px 20px; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -340,9 +336,31 @@ input.tournament-name { height: 28px; }
 .tag.live { background: var(--live-soft); color: var(--live); }
 .tag.missing { background: var(--loss-soft); color: var(--loss); cursor: pointer; }
 /* Comptes d'un joueur (provisoire, en attente de maquette) */
-.accounts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.accounts .tag { display: inline-flex; align-items: center; gap: 4px; }
-.accounts .tag .linkbtn { color: var(--muted); }
+/* En-tête de la page joueur : retour, identité, comptes liés, filtres */
+.player-head { flex-direction: column; align-items: stretch; gap: var(--sp-md); }
+.player-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-lg); }
+.player-head .page-title { gap: var(--sp-lg); }
+.back-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: auto; padding: 0; border: 0; background: none; font-size: var(--fs-secondary); font-weight: 500; color: var(--muted); }
+.back-link:hover { color: var(--text); }
+.back-link svg { width: 15px; height: 15px; }
+.icon-mini { align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); }
+.icon-mini:hover { background: var(--surface-container); color: var(--text); }
+.icon-mini svg { width: 14px; height: 14px; }
+.accounts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-sm); margin-top: var(--sp-xs); }
+.accounts-label { font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
+.account-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--sp-sm); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-container); font: 500 var(--fs-label)/16px var(--font-mono); color: var(--text); }
+.account-chip button { display: inline-flex; height: auto; padding: 0; border: 0; background: none; color: var(--muted); }
+.account-chip button:hover { color: var(--error); }
+.account-chip svg { width: 13px; height: 13px; }
+.link-wrap { position: relative; display: inline-flex; }
+.add-account { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px dashed var(--line); border-radius: var(--radius-sm); background: var(--surface-lowest); color: var(--muted); }
+.add-account:hover { border-color: var(--primary); color: var(--primary); }
+.add-account svg { width: 15px; height: 15px; }
+.link-popover { position: absolute; left: 0; top: 100%; z-index: 20; width: 288px; margin-top: 6px; display: flex; flex-direction: column; gap: var(--sp-sm); padding: var(--sp-md); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-lowest); box-shadow: var(--shadow-float); }
+.link-title { font-size: var(--fs-secondary); font-weight: 500; }
+.link-popover input { height: 30px; font-size: var(--fs-secondary); }
+.link-actions { display: flex; justify-content: flex-end; gap: var(--sp-xs); padding-top: var(--sp-xs); }
+.link-actions button { height: 28px; padding: 0 var(--sp-md); font-size: var(--fs-secondary); }
 .pager { display: flex; justify-content: center; align-items: center; gap: 6px; padding-top: 16px; }
 .pager[hidden] { display: none; }
 .pg { min-width: 32px; height: 32px; padding: 0 8px; font-variant-numeric: tabular-nums; }
@@ -362,31 +380,49 @@ input.tournament-name { height: 28px; }
 .row-loss { background-image: linear-gradient(to right, var(--loss-soft), transparent); }
 .event-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 
-/* Avatar Showdown du joueur, à gauche de son nom (provisoire, en attente de maquette) */
-.player-title { display: flex; align-items: center; gap: 14px; }
 .avatar { width: 80px; height: 80px; flex: none; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); object-fit: cover; }
 
-/* Scouting (provisoire, en attente de maquette) */
+/* Page joueur : mini-icônes, onglets, Overview */
 .poke-icon { display: inline-block; flex: none; image-rendering: pixelated; }
 .mon { display: inline-flex; align-items: center; gap: 4px; }
-.scout { flex: 1; display: grid; grid-template-columns: 280px 1fr; align-items: start; gap: 16px; padding: 0 20px 16px; overflow: auto; min-height: 0; }
-/* Usage et Leads côte à côte si la place le permet, sinon l'un sous l'autre ; Usage seul prend toute la largeur */
-.scout-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; gap: 16px; }
-.scout th, .scout td { padding: 6px 8px; }
-.scout-block { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.scout-block h2, .dialog h3 { font-size: var(--fs-label); text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-.team-row { display: flex; border-bottom: 1px solid var(--line); }
-/* Icône de copie en image (exclue de l'image copiée) */
-.block-head { display: flex; align-items: center; justify-content: space-between; }
-.table-tools { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.dialog h3 { font-size: var(--fs-label); text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
 .copy-img { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; font-size: var(--fs-label); text-transform: none; color: var(--muted); }
 .copy-img svg { width: 14px; height: 14px; }
 .copy-link { display: inline-flex; align-items: center; gap: 6px; }
 .copy-link svg { width: 14px; height: 14px; }
-.team-row:last-child { border-bottom: 0; }
-.team-row.clickable { cursor: pointer; }
-.team-row.clickable:hover { background: var(--accent-soft); }
 tr.clickable { cursor: pointer; }
+.team-icons { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
+.toolbar-search { width: 256px; }
+.toolbar-search input { height: 30px; }
+.opp-event .plink { font-weight: 500; }
+.detail > .table-wrap td.team-cell { padding-top: 2px; padding-bottom: 2px; }
+.page-tabs { display: flex; gap: var(--sp-lg); padding: 0 var(--sp-xl); border-bottom: 1px solid var(--line); }
+.page-tabs button { height: auto; padding: var(--sp-md) 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); white-space: nowrap; }
+.page-tabs button:hover { border-color: transparent; color: var(--text); }
+.page-tabs button.active { border-bottom-color: var(--primary); color: var(--primary); }
+.overview { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--sp-xl); padding: var(--sp-xl); background: var(--surface); }
+.overview-top { display: grid; grid-template-columns: 2fr 1fr; align-items: start; gap: var(--sp-xl); }
+.overview-top.single { grid-template-columns: 1fr; }
+.ov-status { padding: var(--sp-sm) var(--sp-xl); border-bottom: 1px solid var(--line); }
+.ov-block { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
+.block-title { display: flex; align-items: baseline; gap: var(--sp-sm); }
+.block-title h2 { margin: 0; font: 600 var(--fs-section)/20px var(--font-head); letter-spacing: -.1px; text-transform: none; color: var(--text); }
+.card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-lowest); overflow: auto; }
+.card table { border: 0; border-radius: 0; background: transparent; }
+.card th { position: static; padding: var(--sp-sm) var(--sp-md); font-size: var(--fs-secondary); font-weight: 500; text-transform: none; letter-spacing: .1px; background: var(--surface-low); }
+.card td { padding: 4px var(--sp-md); height: 36px; }
+.card tbody tr:hover { background-color: var(--surface-low); }
+th.r, td.r { text-align: right; }
+.w { color: var(--on-success-container); }
+.l { color: var(--on-error-container); }
+.usage { display: inline-flex; align-items: center; gap: var(--sp-sm); }
+.usage-bar { width: 96px; height: 6px; border-radius: 999px; background: var(--surface-high); overflow: hidden; }
+.usage-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.result { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 20px; border-radius: var(--radius-sm); font-size: var(--fs-label); font-weight: 500; background: var(--surface-container); color: var(--muted); }
+.result.win { background: var(--success-container); color: var(--on-success-container); }
+.result.loss { background: var(--error-container); color: var(--on-error-container); }
+.view-all { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-secondary); }
+.view-all svg { width: 14px; height: 14px; }
 /* Sélection et actions groupées */
 input[type="checkbox"] { width: 15px; height: 15px; margin: 0; padding: 0; vertical-align: middle; accent-color: var(--primary); cursor: pointer; }
 input[type="checkbox"]:disabled { cursor: default; }

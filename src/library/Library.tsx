@@ -17,7 +17,6 @@ import { useLibraryWindowSize } from "./useLibraryWindowSize";
 import Sidebar from "./Sidebar";
 import AddReplayDialog from "./AddReplayDialog";
 import MatchPanel from "./MatchPanel";
-import ScoutPanel from "./ScoutPanel";
 import ReplayPanel from "./ReplayPanel";
 import type { Match } from "../lib/types";
 import type { View } from "./MatchRow";
@@ -37,8 +36,7 @@ export default function Library() {
   const [tier, setTier] = useState("");
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
-  const [scouting, setScouting] = useState(false); // écran Scouting du joueur affiché
-  const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou Scouting)
+  const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou page joueur)
   const [adding, setAdding] = useState(false); // fenêtre « Add replays »
 
   // Données calculées (useMemo : recalculées seulement si leurs entrées changent)
@@ -68,6 +66,15 @@ export default function Library() {
   );
   const eventValue = events.includes(event) ? event : "";
 
+  // Page joueur : nombre de ses matchs par tier (événement choisi compris), pour le menu Tier
+  const tierCounts = useMemo(() => {
+    if (!accounts) return null;
+    const counts: Record<string, number> = {};
+    for (const m of filterMatches(source, accounts, "", eventValue))
+      if (m.format) counts[m.format] = (counts[m.format] ?? 0) + 1;
+    return counts;
+  }, [source, accounts, eventValue]);
+
   // Avatar du joueur affiché ; son dernier match, s'il date d'avant les avatars, est relu une fois.
   const avatarInfo = useMemo(
     () => (accounts ? avatarOf(matches, accounts) : null),
@@ -95,14 +102,12 @@ export default function Library() {
   const selectPlayer = useCallback((id: string | null) => {
     setSelected(id);
     setInTrash(false);
-    setScouting(false);
     setReplay(null);
     setPage(1);
   }, []);
   const openTrash = useCallback(() => {
     setSelected(null);
     setInTrash(true);
-    setScouting(false);
     setReplay(null);
     setPage(1);
   }, []);
@@ -124,71 +129,44 @@ export default function Library() {
           onSelect={selectPlayer}
           onTrash={openTrash}
         />
-        {scouting && view === "player" ? (
-          <>
-            {replay && (
-              <ReplayPanel match={replay} onBack={() => setReplay(null)} />
-            )}
-            <ScoutPanel
-              hidden={!!replay}
-              onReplay={setReplay}
-              player={player!}
-              avatar={avatarInfo?.avatar ?? null}
-              list={list}
-              onBack={() => setScouting(false)}
-              tiers={tiers}
-              tier={tierValue}
-              onTier={(t) => {
-                setTier(t);
-                setPage(1);
-              }}
-              events={events}
-              event={eventValue}
-              onEvent={(e) => {
-                setEvent(e);
-                setPage(1);
-              }}
-            />
-          </>
-        ) : (
-          <>
-            {replay && (
-              <ReplayPanel match={replay} onBack={() => setReplay(null)} />
-            )}
-            {/* Reste monté sous le lecteur : sélection et page conservées au retour */}
-            <MatchPanel
-              hidden={!!replay}
-              onOpen={setReplay}
-              onAdd={() => setAdding(true)}
-              onScout={() => setScouting(true)}
-              view={view}
-              player={player}
-              avatar={avatarInfo?.avatar ?? null}
-              players={players}
-              list={list}
-              tiers={tiers}
-              tier={tierValue}
-              sort={matchSort}
-              events={events}
-              event={eventValue}
-              onEvent={(e) => {
-                setEvent(e);
-                setPage(1);
-              }}
-              page={page}
-              onTier={(t) => {
-                setTier(t);
-                setPage(1);
-              }}
-              onSort={(s) => {
-                setMatchSort(s);
-                setPage(1);
-              }}
-              onPage={setPage}
-              onSelectPlayer={selectPlayer}
-            />
-          </>
-        )}
+        <>
+          {replay && (
+            <ReplayPanel match={replay} onBack={() => setReplay(null)} />
+          )}
+          {/* Reste monté sous le lecteur : sélection et page conservées au retour */}
+          <MatchPanel
+            hidden={!!replay}
+            onOpen={setReplay}
+            onAllMatches={() => selectPlayer(null)}
+            tierCounts={tierCounts}
+            onAdd={() => setAdding(true)}
+            view={view}
+            player={player}
+            avatar={avatarInfo?.avatar ?? null}
+            players={players}
+            list={list}
+            tiers={tiers}
+            tier={tierValue}
+            sort={matchSort}
+            events={events}
+            event={eventValue}
+            onEvent={(e) => {
+              setEvent(e);
+              setPage(1);
+            }}
+            page={page}
+            onTier={(t) => {
+              setTier(t);
+              setPage(1);
+            }}
+            onSort={(s) => {
+              setMatchSort(s);
+              setPage(1);
+            }}
+            onPage={setPage}
+            onSelectPlayer={selectPlayer}
+          />
+        </>
       </main>
       {adding && <AddReplayDialog onClose={() => setAdding(false)} />}
       {/* Suggestions des champs « événement » (ajout de replays, Move to event) */}
