@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { extractTeams, TEAMS_VERSION, type SideTeam } from "./team";
+import {
+  extractTeams,
+  fixTeams,
+  TEAMS_VERSION,
+  type MatchTeams,
+  type SideTeam,
+} from "./team";
 // Vrais replays (joueurs anonymisés en Alice / Bob, chat retiré).
 import gen3ou from "./fixtures/gen3ou.log?raw";
 import gen4ou from "./fixtures/gen4ou.log?raw";
@@ -184,5 +190,48 @@ describe("cas particuliers", () => {
       p1: { leads: [], pokemon: [] },
       p2: { leads: [], pokemon: [] },
     });
+  });
+});
+
+describe("Ogerpon (masque Turquoise) Téracristallisé", () => {
+  const log = [
+    "|poke|p1|Ogerpon, F|",
+    "|poke|p1|Great Tusk|",
+    "|switch|p1a: Ogerpon|Ogerpon, L50, F|100/100",
+    "|turn|1",
+    "|-terastallize|p1a: Ogerpon|Grass",
+    "|move|p1a: Ogerpon|Ivy Cudgel|p2a: X",
+    "|switch|p1a: Great Tusk|Great Tusk|100/100",
+    "|turn|2",
+    "|switch|p1a: Ogerpon|Ogerpon-Teal-Tera, L50, F, tera:Grass|100/100",
+    "|move|p1a: Ogerpon|Horn Leech|p2a: X",
+  ].join("\n");
+
+  it("compté une seule fois, sous le nom de l'aperçu", () => {
+    const t = extractTeams(log);
+    expect(species(t.p1)).toEqual(["Ogerpon", "Great Tusk"]);
+    expect(mon(t.p1, "Ogerpon")).toMatchObject({
+      tera: "Grass",
+      moves: ["Ivy Cudgel", "Horn Leech"],
+    });
+  });
+
+  it("fixTeams fusionne la fiche en double d'une ancienne extraction", () => {
+    const t: MatchTeams = {
+      version: 1,
+      p1: {
+        leads: ["Ogerpon"],
+        pokemon: [
+          { species: "Ogerpon", moves: ["Ivy Cudgel"], tera: "Grass" },
+          { species: "Great Tusk", moves: [] },
+          { species: "Ogerpon-Teal", moves: ["Horn Leech", "Ivy Cudgel"] },
+        ],
+      },
+      p2: { leads: [], pokemon: [] },
+    };
+    expect(fixTeams(t)).toBe(true);
+    expect(species(t.p1)).toEqual(["Ogerpon", "Great Tusk"]);
+    expect(mon(t.p1, "Ogerpon")?.moves).toEqual(["Ivy Cudgel", "Horn Leech"]);
+    expect(fixTeams(t)).toBe(false);
   });
 });

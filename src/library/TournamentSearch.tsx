@@ -47,11 +47,13 @@ export default function TournamentSearch({
   refresh,
   onBusy,
   onSelection,
+  onChoice,
 }: {
   disabled: boolean;
   refresh: unknown; // change après un ajout : on recompte ce qui est déjà dans la bibliothèque
   onBusy: (busy: boolean) => void;
   onSelection: (batches: TournamentBatch[]) => void;
+  onChoice: () => void; // choix de l'utilisateur modifié (recherche, cases, noms)
 }) {
   const now = new Date().getFullYear();
   const years = Array.from({ length: now - FROM_YEAR + 1 }, (_, i) => now - i);
@@ -133,6 +135,8 @@ export default function TournamentSearch({
     [result, off, offThreads, names, expired],
   );
   useEffect(() => onSelection(batches), [batches, onSelection]);
+  // Seulement les changements faits par l'utilisateur (pas la liste « expired » mise à jour pendant un ajout)
+  useEffect(() => onChoice(), [result, off, offThreads, names, onChoice]);
 
   // Provisoire (étape 3) : résultat et mémoire des topics en fichier JSON, pour comparer avec Replay Bank
   async function onDownload() {

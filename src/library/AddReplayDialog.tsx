@@ -49,10 +49,7 @@ export default function AddReplayDialog({
   const busy = progress !== null || scanBusy;
   const [batches, setBatches] = useState<TournamentBatch[]>([]); // tournois cochés (From tournaments)
   // Un choix modifié après un ajout efface le bilan : le bouton Add revient pour la nouvelle sélection
-  const onSelection = useCallback((b: TournamentBatch[]) => {
-    setBatches(b);
-    setReport(null);
-  }, []);
+  const onChoice = useCallback(() => setReport(null), []);
   const batchCount = new Set(batches.flatMap((b) => b.ids)).size;
 
   const threadUrl = threadUrlFromInput(threadText);
@@ -230,7 +227,8 @@ export default function AddReplayDialog({
               disabled={progress !== null}
               refresh={report}
               onBusy={setScanBusy}
-              onSelection={onSelection}
+              onSelection={setBatches}
+              onChoice={onChoice}
             />
           )}
 

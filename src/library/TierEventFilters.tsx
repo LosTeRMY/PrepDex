@@ -1,5 +1,5 @@
 // Filtres « All tiers » et « All events » (ce dernier affiché seulement si la vue contient des événements).
-// Partagés par la liste des matchs et l'écran Scouting : mêmes valeurs dans les deux.
+// Partagés par la liste des matchs et la page joueur ; sur la page joueur, un seul tier à la fois.
 
 export interface TierEventProps {
   tiers: string[];
@@ -24,7 +24,10 @@ export default function TierEventFilters(p: TierEventProps) {
       <label className="filter">
         <span>Tier</span>
         <select value={p.tier} onChange={(e) => p.onTier(e.target.value)}>
-          <option value="">All tiers{counts ? ` (${total})` : ""}</option>
+          {/* Page joueur : pas de « All tiers » (sauf si aucun tier n'est connu) */}
+          {(!counts || !p.tier) && (
+            <option value="">All tiers{counts ? ` (${total})` : ""}</option>
+          )}
           {tiers.map((t) => (
             <option value={t} key={t}>
               {label(t)}

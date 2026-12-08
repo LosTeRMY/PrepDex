@@ -70,7 +70,6 @@ export default function Library() {
   const view: View =
     inTrash && trash.length ? "trash" : player ? "player" : "all";
   const accounts = view === "player" ? player!.accounts : null;
-  const tierValue = tiers.includes(tier) ? tier : "";
 
   // Événements : tous (suggestions de saisie) et ceux de la vue (menu « All events », ex. ceux du joueur).
   const source = view === "trash" ? trash : matches;
@@ -89,6 +88,16 @@ export default function Library() {
       if (m.format) counts[m.format] = (counts[m.format] ?? 0) + 1;
     return counts;
   }, [source, accounts, eventValue]);
+
+  // Page joueur : toujours un seul tier (l'usage de plusieurs générations mélangées ne veut rien dire) :
+  // le tier choisi s'il est parmi ceux du joueur, sinon celui où il a le plus de matchs.
+  const tierValue = tierCounts
+    ? tierCounts[tier]
+      ? tier
+      : (Object.entries(tierCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "")
+    : tiers.includes(tier)
+      ? tier
+      : "";
 
   // Avatar du joueur affiché ; son dernier match, s'il date d'avant les avatars, est relu une fois.
   const avatarInfo = useMemo(

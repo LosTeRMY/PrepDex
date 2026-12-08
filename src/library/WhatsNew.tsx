@@ -286,11 +286,13 @@ export default function WhatsNew(props: Props) {
         </table>
       ) : (
         <p className="card-empty">
-          {!tiers.length
-            ? "None of the tiers you follow (popup) can be checked: only the OU tiers, RBY to SV."
-            : check
-              ? `No tournament active in the last 14 days (${check.tiers.join(", ")}).`
-              : `Click Update to find the tournaments with activity in the last 14 days (${tiers.join(", ")}).`}
+          {!settings.tiers.length
+            ? "No tier followed yet: add one in the popup."
+            : !tiers.length
+              ? "None of the tiers you follow (popup) can be checked: only the OU tiers, RBY to SV."
+              : check
+                ? `No tournament active in the last 14 days (${check.tiers.join(", ")}).`
+                : `Click Update to find the tournaments with activity in the last 14 days (${tiers.join(", ")}).`}
         </p>
       )}
       {footer}

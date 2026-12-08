@@ -3,6 +3,7 @@
 // - "players" : regroupements de comptes d'un même joueur, clé = id (ajoutée en version 2).
 
 import { toID } from "./protocol";
+import { fixTeams } from "./team";
 import type { Match, PlayerGroup } from "./types";
 
 const STORE = "matches";
@@ -105,7 +106,23 @@ export function saveMatch(
 
 export const importMatches = (records: Match[]) =>
   tx("readwrite", async (s) => {
-    for (const r of records) await reqP(s.put({ ...r, ids: idsOf(r) }));
+    for (const r of records) {
+      if (r.teams) fixTeams(r.teams); // export d'une version plus ancienne
+      await reqP(s.put({ ...r, ids: idsOf(r) }));
+    }
+  });
+
+// Correction unique des équipes déjà enregistrées (fixTeams), sans rien retélécharger.
+// Renvoie le nombre de matchs corrigés.
+export const fixStoredTeams = () =>
+  tx("readwrite", async (s) => {
+    let n = 0;
+    for (const m of await reqP(s.getAll() as IDBRequest<Match[]>))
+      if (m.teams && fixTeams(m.teams)) {
+        await reqP(s.put(m));
+        n++;
+      }
+    return n;
   });
 
 // ---------- regroupements de comptes ----------

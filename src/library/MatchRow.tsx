@@ -170,7 +170,9 @@ export default function MatchRow({
             {r.cls === "win" ? "W" : r.cls === "loss" ? "L" : "–"}
           </span>
         </td>
-        <td className="opp-event">
+        <td
+          className="opp-event"
+          title={`vs ${opp ?? "?"}${m.event ? ` · ${m.event}` : ""}`}>
           vs {opp ? playerButton(opp) : "?"}
           {m.event && <span className="meta"> · {m.event}</span>}
         </td>

@@ -31,9 +31,41 @@ type Side = "p1" | "p2";
 const BATTLE_FORM =
   /-(Mega(-[XYZ])?|Primal|Ultra|Busted|Zen|Blade|School|Hero|Ash|Noice|Hangry|Complete|Tera|Terastal|Stellar|Sunshine)$/;
 
+// Noms qui restent différents de l'aperçu une fois la forme de combat retirée :
+// Ogerpon Téracristallisé (masque Turquoise) = "Ogerpon-Teal-Tera", mais "Ogerpon" dans l'aperçu.
+const SAME_AS: Record<string, string> = { "Ogerpon-Teal": "Ogerpon" };
+const baseName = (species: string) => SAME_AS[species] ?? species;
+
 // "Swampert-Mega, L50, M" -> "Swampert"
 const speciesOf = (details: string) =>
-  details.split(",")[0].trim().replace(BATTLE_FORM, "");
+  baseName(details.split(",")[0].trim().replace(BATTLE_FORM, ""));
+
+// Équipes enregistrées avant la correction des noms (SAME_AS) : la fiche en double est
+// fusionnée dans la bonne (attaques, objet, talent, Téra). Renvoie true si quelque chose a changé.
+export function fixTeams(t: MatchTeams): boolean {
+  let changed = false;
+  for (const side of [t.p1, t.p2]) {
+    if (!side) continue;
+    for (const p of [...side.pokemon]) {
+      const name = baseName(p.species);
+      if (name === p.species) continue;
+      changed = true;
+      const target = side.pokemon.find((x) => x.species === name);
+      if (!target) {
+        p.species = name;
+        continue;
+      }
+      for (const m of p.moves)
+        if (!target.moves.includes(m)) target.moves.push(m);
+      target.item ??= p.item;
+      target.ability ??= p.ability;
+      target.tera ??= p.tera;
+      side.pokemon.splice(side.pokemon.indexOf(p), 1);
+    }
+    side.leads = side.leads.map(baseName);
+  }
+  return changed;
+}
 
 // "p1a: Nick" -> { side: "p1", slot: "p1a", nick: "Nick" } ; null si ce n'est pas un Pokémon.
 function parseIdent(text: string | undefined) {

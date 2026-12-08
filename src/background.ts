@@ -15,6 +15,7 @@ import {
   allMatches,
   deleteMatch,
   libraryChanged,
+  fixStoredTeams,
 } from "./lib/db";
 import { DEFAULT_SETTINGS, getSettings, type Status } from "./shared/settings";
 
@@ -345,6 +346,14 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
     await chrome.storage.local.remove(["state", "lastGoodUrl"]);
     libraryChanged();
     log(`updated from ${previousVersion}: library cleared`);
+  }
+  // Équipes enregistrées par une version précédente : noms corrigés (ex. Ogerpon compté deux fois)
+  if (reason === "update") {
+    const n = await fixStoredTeams();
+    if (n) {
+      libraryChanged();
+      log(`teams fixed in ${n} match(es)`);
+    }
   }
   const { settings } = await chrome.storage.local.get("settings");
   await chrome.storage.local.set({

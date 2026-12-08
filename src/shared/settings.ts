@@ -19,7 +19,7 @@ export interface Status {
 
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
-  tiers: ["gen4ou"],
+  tiers: [],
   notifications: true,
 };
 
