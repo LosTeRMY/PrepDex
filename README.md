@@ -1,4 +1,4 @@
-# Prepdex
+# PrepDex
 
 A Chrome extension for [smogtours](https://smogtours.psim.us), Smogon's Pokémon Showdown tournament server. It tells you when a match starts in the tiers you follow, saves the replay automatically, and keeps a library of every replay, organized by player.
 
@@ -74,6 +74,8 @@ public/           icons and theme.js
 ## Credits
 
 Pokémon icons come from the [Pokémon Showdown](https://pokemonshowdown.com) teambuilder icon sheet, bundled with the extension (`npm run sprites` refreshes it). Pokémon and its images are © Nintendo, Game Freak and The Pokémon Company; some icons were drawn by community artists. Trainer avatars come from Pokémon Showdown's trainer sprites, also bundled (`npm run avatars` refreshes them); players' custom avatars are loaded from Showdown when displayed.
+
+Type icons (`public/types/`) are by Lugia-sea on DeviantArt, free to use.
 
 The in-app replay player runs Pokémon Showdown's battle scripts, loaded from Showdown. Its controls (`public/sandbox/replay-player.js`) are adapted from Showdown's `replay-embed.js` by Guangcong Luo, MIT license.
 

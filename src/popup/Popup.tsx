@@ -26,8 +26,8 @@ export default function Popup() {
       {/* Barre du haut : nom + pastille de statut */}
       <header className="bar">
         <span className="brand">
-          <img src="/icons/icon48.png" alt="" />
-          Prepdex
+          <img src="/icons/logo.svg" alt="" />
+          PrepDex
         </span>
         <span className="spacer"></span>
         <StatusPill

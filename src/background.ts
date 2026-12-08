@@ -360,7 +360,7 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.settings) ensureRunning();
 });
 
-// Bibliothèque : une seule fenêtre dédiée. Ouverte en 1345 × 860 (taille maximum) ; la bibliothèque
+// Bibliothèque : une seule fenêtre dédiée. Ouverte en 1345 × 757 (16:9) (taille maximum) ; la bibliothèque
 // garde ensuite ses proportions, entre un minimum et ce maximum, sans dépasser l'écran (useLibraryWindowSize).
 async function openLibrary() {
   const url = chrome.runtime.getURL("library.html");
@@ -381,7 +381,7 @@ async function openLibrary() {
     url,
     type: "popup",
     width: 1345,
-    height: 860,
+    height: 757,
   });
   await chrome.storage.session.set({ libWindowId: win?.id });
 }

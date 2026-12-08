@@ -1,10 +1,11 @@
-// Écran d'accueil « What's new » (ouvert à l'ouverture de la bibliothèque) :
-// - Ongoing tournaments : tournois des tiers suivis actifs sur Smogon ces 14 derniers jours (ongoing.ts),
+// Écran d'accueil « What's new » (ouvert à l'ouverture de la bibliothèque), en trois onglets :
+// - Overview : aperçu des deux cartes (5 tournois, 6 matchs), « View all N » ouvre l'onglet complet ;
+// - Tournaments : tournois des tiers suivis actifs sur Smogon ces 14 derniers jours (ongoing.ts),
 //   mis à jour tout seuls à l'ouverture si la dernière vérification (ou tentative automatique) date de plus
 //   de 24 h, sinon au clic sur « Update » ; Add ajoute leurs replays sous le nom du tournoi ;
-// - Matches since your last visit : matchs commencés depuis l'ouverture précédente de la bibliothèque.
+// - Matches : matchs commencés depuis l'ouverture précédente de la bibliothèque.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { roomidOfReplay } from "../lib/protocol";
 import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
 import type { Match } from "../lib/types";
@@ -13,7 +14,16 @@ import { useSettings, useStorage } from "../shared/storage";
 import { addTournamentReplays } from "./actions";
 import { EXPIRED_KEY } from "./expired";
 import { eventsOf, fmtDay, paginate, timeAgo } from "./data";
-import { ArrowRightIcon, LoaderIcon, PlusIcon } from "./icons";
+import {
+  ArrowRightIcon,
+  DashboardIcon,
+  ExternalIcon,
+  GamepadIcon,
+  LoaderIcon,
+  PlusIcon,
+  RefreshIcon,
+  TrophyIcon,
+} from "./icons";
 import MatchRow from "./MatchRow";
 import {
   checkableTiers,
@@ -36,6 +46,12 @@ interface Props {
   onSelectPlayer: (id: string) => void;
 }
 
+type Tab = "overview" | "tournaments" | "matches";
+
+// Lignes de l'aperçu (onglet Overview)
+const TOP_TOURNAMENTS = 5;
+const TOP_MATCHES = 6;
+
 export default function WhatsNew(props: Props) {
   const { matches, since } = props;
   const settings = useSettings();
@@ -47,7 +63,9 @@ export default function WhatsNew(props: Props) {
   const [adding, setAdding] = useState<{ key: string; text: string } | null>(
     null,
   );
-  const [page, setPage] = useState(1);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [page, setPage] = useState(1); // onglet Matches
+  const [tPage, setTPage] = useState(1); // onglet Tournaments
 
   // Replays déjà dans la bibliothèque (enregistrés)
   const library = useMemo(
@@ -72,7 +90,6 @@ export default function WhatsNew(props: Props) {
             .sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)),
     [matches, since],
   );
-  const pg = paginate(fresh, page);
   const allEvents = useMemo(() => eventsOf(matches), [matches]); // suggestions de « Edit event »
 
   async function onCheck(tiers = settings.tiers) {
@@ -132,8 +149,254 @@ export default function WhatsNew(props: Props) {
   const busy = !!progress || !!adding;
   const items = check?.items ?? [];
 
+  // « View all N → » : ouvre l'onglet complet
+  const viewAll = (n: number, to: Tab) => (
+    <button
+      type="button"
+      className="linkbtn view-all"
+      onClick={() => setTab(to)}>
+      View all {n}
+      <ArrowRightIcon />
+    </button>
+  );
+
+  // Carte des tournois : titre, nombre, date de vérification et Update, puis le tableau
+  const tournamentsCard = (rows: OngoingTournament[], footer: ReactNode) => (
+    <section className="ov-block card">
+      <div className="block-title">
+        <span className="title-ico">
+          <TrophyIcon />
+        </span>
+        <h2>Ongoing tournaments</h2>
+        {check && <span className="meta">{items.length} active</span>}
+        <span className="block-tools">
+          {progress ? (
+            <span className="meta loading">
+              <LoaderIcon /> {progress}
+            </span>
+          ) : (
+            check && (
+              <span className="meta">Checked {timeAgo(check.checkedAt)}</span>
+            )
+          )}
+          <button
+            type="button"
+            className="small-btn"
+            onClick={() => onCheck()}
+            disabled={busy || !tiers.length}>
+            <RefreshIcon />
+            Update
+          </button>
+        </span>
+      </div>
+      {needsCheck && (
+        <p className="notice">
+          Smogon wants to check your browser.{" "}
+          <a
+            className="link"
+            href={`${SMOGON_BASE}/forums/`}
+            target="_blank"
+            rel="noopener">
+            Open Smogon ↗
+          </a>
+          , wait for the forum to show, then click Update again.
+        </p>
+      )}
+      {error && <p className="notice">{error}</p>}
+      {items.length > 0 ? (
+        <table>
+          <thead>
+            <tr>
+              <th>Tournament</th>
+              <th>Tier</th>
+              <th>Last activity</th>
+              <th>Replays</th>
+              <th className="r">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t) => {
+              const n = missing(t);
+              return (
+                <tr key={t.key}>
+                  <td className="strong">
+                    {/* Nom : lien vers le topic le plus récent du tournoi */}
+                    <span className="t-name">
+                      <TrophyIcon />
+                      {t.url ? (
+                        <a
+                          className="thread-link"
+                          href={t.url}
+                          target="_blank"
+                          rel="noopener"
+                          title="Open the latest thread on Smogon">
+                          {t.name}
+                        </a>
+                      ) : (
+                        t.name
+                      )}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="tier">{t.tier}</span>
+                  </td>
+                  <td className="meta">{timeAgo(t.lastPostAt)}</td>
+                  <td>
+                    {n ? (
+                      <span className="pill warn">
+                        Missing {n} replay{n > 1 ? "s" : ""}
+                      </span>
+                    ) : (
+                      <span className="pill ok">In library</span>
+                    )}
+                  </td>
+                  <td className="r">
+                    <span className="t-actions">
+                      {adding?.key === t.key ? (
+                        <span className="meta loading">
+                          <LoaderIcon /> {adding.text}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="small-btn"
+                          onClick={() => onAddTournament(t)}
+                          disabled={busy || !n}>
+                          <PlusIcon />
+                          Add
+                        </button>
+                      )}
+                      {t.url && (
+                        <a
+                          className="small-btn icon-only"
+                          href={t.url}
+                          target="_blank"
+                          rel="noopener"
+                          title="Open the latest thread on Smogon"
+                          aria-label="Open the latest thread on Smogon">
+                          <ExternalIcon />
+                        </a>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <p className="card-empty">
+          {!tiers.length
+            ? "None of the tiers you follow (popup) can be checked: only the OU tiers, RBY to SV."
+            : check
+              ? `No tournament active in the last 14 days (${check.tiers.join(", ")}).`
+              : `Click Update to find the tournaments with activity in the last 14 days (${tiers.join(", ")}).`}
+        </p>
+      )}
+      {footer}
+    </section>
+  );
+
+  // Carte des matchs depuis la visite précédente
+  const matchesCard = (rows: Match[], link: ReactNode, footer: ReactNode) => (
+    <section className="ov-block card">
+      <div className="block-title">
+        <span className="title-ico">
+          <GamepadIcon />
+        </span>
+        <h2>Matches since your last visit</h2>
+        <span className="meta">{fresh.length} new</span>
+        {link}
+      </div>
+      {fresh.length > 0 ? (
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Tier</th>
+              <th>Player 1</th>
+              <th>Player 2</th>
+              <th>Event</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => (
+              <MatchRow
+                key={m.roomid}
+                m={m}
+                view="all"
+                accounts={null}
+                onOpen={props.onOpen}
+                onSelectPlayer={props.onSelectPlayer}
+                events={allEvents}
+              />
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="empty-state">
+          <GamepadIcon />
+          <strong>No new matches</strong>
+          <span className="meta">
+            {since === null
+              ? "First visit: new matches will show here next time."
+              : "No match was added since your last visit."}
+          </span>
+        </div>
+      )}
+      {footer}
+    </section>
+  );
+
+  const allMatchesLink = (
+    <button
+      type="button"
+      className="linkbtn view-all"
+      onClick={props.onAllMatches}>
+      View all matches
+      <ArrowRightIcon />
+    </button>
+  );
+
+  let body: ReactNode;
+  if (tab === "tournaments") {
+    const pg = paginate(items, tPage);
+    body = tournamentsCard(
+      pg.rows,
+      <Pager page={pg.page} pages={pg.pages} onPage={setTPage} />,
+    );
+  } else if (tab === "matches") {
+    const pg = paginate(fresh, page);
+    body = matchesCard(
+      pg.rows,
+      allMatchesLink,
+      <Pager page={pg.page} pages={pg.pages} onPage={setPage} />,
+    );
+  } else {
+    body = (
+      <>
+        {tournamentsCard(
+          items.slice(0, TOP_TOURNAMENTS),
+          items.length > TOP_TOURNAMENTS && (
+            <div className="card-foot">
+              {viewAll(items.length, "tournaments")}
+            </div>
+          ),
+        )}
+        {matchesCard(
+          fresh.slice(0, TOP_MATCHES),
+          fresh.length > TOP_MATCHES
+            ? viewAll(fresh.length, "matches")
+            : allMatchesLink,
+          null,
+        )}
+      </>
+    );
+  }
+
   return (
-    <section className="detail" hidden={props.hidden}>
+    <section className="detail cards" hidden={props.hidden}>
       <header className="page-head">
         <div className="title-line">
           <h1>What's new</h1>
@@ -149,179 +412,31 @@ export default function WhatsNew(props: Props) {
         </div>
       </header>
 
-      <div className="overview">
-        {/* Tournois en cours */}
-        <section className="ov-block">
-          <div className="block-title">
-            <h2>Ongoing tournaments</h2>
-            {check && <span className="meta">{items.length} active</span>}
-            <span className="block-tools">
-              {progress ? (
-                <span className="meta loading">
-                  <LoaderIcon /> {progress}
-                </span>
-              ) : (
-                check && (
-                  <span className="meta">
-                    Checked {timeAgo(check.checkedAt)}
-                  </span>
-                )
-              )}
-              <button
-                type="button"
-                className="small-btn"
-                onClick={() => onCheck()}
-                disabled={busy || !tiers.length}>
-                Update
-              </button>
-            </span>
-          </div>
-          {needsCheck && (
-            <p className="notice">
-              Smogon wants to check your browser.{" "}
-              <a
-                className="link"
-                href={`${SMOGON_BASE}/forums/`}
-                target="_blank"
-                rel="noopener">
-                Open Smogon ↗
-              </a>
-              , wait for the forum to show, then click Update again.
-            </p>
-          )}
-          {error && <p className="notice">{error}</p>}
-          <div className="card">
-            {items.length > 0 ? (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tournament</th>
-                    <th>Tier</th>
-                    <th>Last activity</th>
-                    <th>Replays</th>
-                    <th className="r">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((t) => {
-                    const n = missing(t);
-                    return (
-                      <tr key={t.key}>
-                        <td className="strong">
-                          {/* Nom : lien vers le topic le plus récent du tournoi */}
-                          {t.url ? (
-                            <a
-                              className="thread-link"
-                              href={t.url}
-                              target="_blank"
-                              rel="noopener"
-                              title={`Open the latest thread on Smogon`}>
-                              {t.name}
-                            </a>
-                          ) : (
-                            t.name
-                          )}
-                        </td>
-                        <td>
-                          <span className="tier">{t.tier}</span>
-                        </td>
-                        <td className="meta">
-                          {t.round && `${t.round} · `}
-                          {timeAgo(t.lastPostAt)}
-                        </td>
-                        <td>
-                          {n ? (
-                            <span className="pill warn">
-                              Missing {n} replay{n > 1 ? "s" : ""}
-                            </span>
-                          ) : (
-                            <span className="pill ok">In library</span>
-                          )}
-                        </td>
-                        <td className="r">
-                          {adding?.key === t.key ? (
-                            <span className="meta loading">
-                              <LoaderIcon /> {adding.text}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="small-btn"
-                              onClick={() => onAddTournament(t)}
-                              disabled={busy || !n}>
-                              <PlusIcon />
-                              Add
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <p className="card-empty">
-                {!tiers.length
-                  ? "None of the tiers you follow (popup) can be checked: only the OU tiers, RBY to SV."
-                  : check
-                    ? `No tournament active in the last 14 days (${check.tiers.join(", ")}).`
-                    : `Click Update to find the tournaments with activity in the last 14 days (${tiers.join(", ")}).`}
-              </p>
-            )}
-          </div>
-        </section>
-
-        {/* Matchs depuis la visite précédente */}
-        <section className="ov-block">
-          <div className="block-title">
-            <h2>Matches since your last visit</h2>
-            <span className="meta">{fresh.length} new</span>
+      {/* Onglets : aperçu, liste complète des tournois, liste complète des matchs */}
+      <div className="tabs-row">
+        <nav className="page-tabs" role="tablist">
+          {(
+            [
+              ["overview", "Overview", <DashboardIcon />],
+              ["tournaments", `Tournaments (${items.length})`, <TrophyIcon />],
+              ["matches", `Matches (${fresh.length})`, <GamepadIcon />],
+            ] as [Tab, string, ReactNode][]
+          ).map(([t, label, icon]) => (
             <button
               type="button"
-              className="linkbtn view-all"
-              onClick={props.onAllMatches}>
-              View all matches
-              <ArrowRightIcon />
+              role="tab"
+              aria-selected={tab === t}
+              className={tab === t ? "active" : undefined}
+              key={t}
+              onClick={() => setTab(t)}>
+              {icon}
+              {label}
             </button>
-          </div>
-          <div className="card">
-            {fresh.length > 0 ? (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Tier</th>
-                    <th>Player 1</th>
-                    <th>Player 2</th>
-                    <th>Event</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pg.rows.map((m) => (
-                    <MatchRow
-                      key={m.roomid}
-                      m={m}
-                      view="all"
-                      accounts={null}
-                      onOpen={props.onOpen}
-                      onSelectPlayer={props.onSelectPlayer}
-                      events={allEvents}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="card-empty">
-                {since === null
-                  ? "First visit: new matches will show here next time."
-                  : "No new match since your last visit."}
-              </p>
-            )}
-          </div>
-          <Pager page={pg.page} pages={pg.pages} onPage={setPage} />
-        </section>
+          ))}
+        </nav>
       </div>
+
+      <div className="overview">{body}</div>
     </section>
   );
 }

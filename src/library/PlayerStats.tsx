@@ -5,7 +5,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Match } from "../lib/types";
 import CopyImageButton from "./CopyImageButton";
-import { fmtDay, opponentOf, paginate, pct, resultFor } from "./data";
+import {
+  fmtDay,
+  opponentOf,
+  PAGE_SIZE,
+  paginate,
+  pct,
+  resultFor,
+} from "./data";
 import { ArrowRightIcon, LoaderIcon } from "./icons";
 import Pager from "./Pager";
 import PokeIcon from "./PokeIcon";
@@ -70,12 +77,18 @@ export default function PlayerStats(props: Props) {
     </td>
   );
 
-  const usageRows = (rows: Usage[], full: boolean) =>
-    rows.map((u) => (
+  // Onglet complet : rang (#) en première colonne, compté sur toute la liste (start = rang du 1er de la page - 1)
+  const usageRows = (rows: Usage[], full: boolean, start = 0) =>
+    rows.map((u, i) => (
       <tr
         key={u.species}
         className="clickable"
         onClick={() => props.onMon(u.species)}>
+        {full && (
+          <td className="rank-cell">
+            <span className="rank">{start + i + 1}</span>
+          </td>
+        )}
         <td>{mon(u.species)}</td>
         <td className="num r">{u.count}</td>
         {usageCell(u.pct)}
@@ -91,34 +104,21 @@ export default function PlayerStats(props: Props) {
       </tr>
     ));
 
-  // Overview : Games « 10 (29%) », bilan court « 7–3 » ; onglet Leads : colonnes séparées
-  const leadRows = (rows: Usage[], full: boolean) =>
+  // Lead : parties, barre du taux de lead, bilan (Overview et onglet Leads)
+  const leadRows = (rows: Usage[]) =>
     rows.map((u) => (
       <tr
         key={u.species}
         className="clickable"
         onClick={() => props.onMon(u.species)}>
         <td>{mon(u.species)}</td>
-        {full ? (
-          <>
-            <td className="num r">{u.count}</td>
-            {usageCell(u.pct)}
-            {wlCell(u)}
-          </>
-        ) : (
-          <>
-            <td className="num r">
-              {u.count} ({u.pct}%)
-            </td>
-            <td className="num r">
-              {u.w}–{u.l}
-            </td>
-          </>
-        )}
+        <td className="num r">{u.count}</td>
+        {usageCell(u.pct)}
+        {wlCell(u)}
       </tr>
     ));
 
-  // Bloc de l'Overview : titre, « Top N of M », lien vers l'onglet complet, puis le tableau encadré
+  // Bloc de l'Overview : une carte avec son titre, « Top N of M » et le lien vers l'onglet complet, puis le tableau
   const block = (
     title: string,
     shown: string,
@@ -126,7 +126,7 @@ export default function PlayerStats(props: Props) {
     to: PlayerTab,
     table: ReactNode,
   ) => (
-    <section className="ov-block">
+    <section className="ov-block card">
       <div className="block-title">
         <h2>{title}</h2>
         <span className="meta">{shown}</span>
@@ -140,7 +140,7 @@ export default function PlayerStats(props: Props) {
           </button>
         )}
       </div>
-      <div className="card">{table}</div>
+      {table}
     </section>
   );
 
@@ -180,10 +180,11 @@ export default function PlayerStats(props: Props) {
                   <tr>
                     <th>Lead</th>
                     <th className="r">Games</th>
+                    <th>Lead %</th>
                     <th className="r">W – L</th>
                   </tr>
                 </thead>
-                <tbody>{leadRows(s.leads.slice(0, TOP), false)}</tbody>
+                <tbody>{leadRows(s.leads.slice(0, TOP))}</tbody>
               </table>,
             )}
         </div>
@@ -247,6 +248,7 @@ export default function PlayerStats(props: Props) {
         <table className="dense" ref={tableRef}>
           <thead>
             <tr>
+              <th className="rank-cell">#</th>
               <th>Pokémon</th>
               <th className="r">Matches</th>
               <th>Usage %</th>
@@ -255,7 +257,7 @@ export default function PlayerStats(props: Props) {
               <th className="r">Win %</th>
             </tr>
           </thead>
-          <tbody>{usageRows(pg.rows, true)}</tbody>
+          <tbody>{usageRows(pg.rows, true, (pg.page - 1) * PAGE_SIZE)}</tbody>
         </table>
         <Pager page={pg.page} pages={pg.pages} onPage={setUsagePage} />
       </div>
@@ -273,7 +275,7 @@ export default function PlayerStats(props: Props) {
               <th className="r">W – L</th>
             </tr>
           </thead>
-          <tbody>{leadRows(pg.rows, true)}</tbody>
+          <tbody>{leadRows(pg.rows)}</tbody>
         </table>
         <Pager page={pg.page} pages={pg.pages} onPage={setLeadPage} />
       </div>

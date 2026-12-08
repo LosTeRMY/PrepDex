@@ -175,7 +175,6 @@ export default function Library() {
             <MatchPanel
               hidden={!!replay}
               onOpen={setReplay}
-              onAllMatches={() => selectPlayer(null)}
               tierCounts={tierCounts}
               onAdd={() => setAdding(true)}
               view={view}

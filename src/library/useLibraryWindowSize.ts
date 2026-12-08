@@ -1,4 +1,4 @@
-// Hook : taille de la fenêtre bibliothèque. Proportions fixes (celles de la taille maximum, 1345 × 860),
+// Hook : taille de la fenêtre bibliothèque. Proportions fixes (celles de la taille maximum, 1345 × 757, 16:9),
 // entre une taille minimum (en dessous, la mise en page casse) et la taille maximum, sans dépasser l'écran.
 // Chrome ne sait pas verrouiller les proportions pendant le redimensionnement : la fenêtre est corrigée
 // juste après (chrome.windows.onBoundsChanged), et ramenée en taille normale si on l'agrandit (□ ou plein écran).
@@ -6,7 +6,7 @@
 import { useEffect } from "react";
 
 const MAX_W = 1345;
-const MAX_H = 860;
+const MAX_H = 757;
 const RATIO = MAX_W / MAX_H;
 const MIN_W = 1020; // contenu minimum de 1000 px (ui.css) + bords de la fenêtre
 const TOLERANCE = 2; // px : arrondis de Chrome, évite de corriger sa propre correction en boucle

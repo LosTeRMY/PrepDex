@@ -1,7 +1,7 @@
 // Partie droite : titre (joueur / All matches / Trash), filtres, tableau, pagination.
 // Page joueur : onglets Overview · Teams (ce tableau, avec les équipes) · Pokémon usage · Leads (PlayerStats).
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { renamePlayer, setDeleted } from "./actions";
 import { toID } from "../lib/protocol";
 import type { Match, Player } from "../lib/types";
@@ -15,8 +15,13 @@ import {
 } from "./data";
 import MatchRow, { type View } from "./MatchRow";
 import {
-  ArrowLeftIcon,
+  BellIcon,
+  DashboardIcon,
+  FlagIcon,
   LayersIcon,
+  PieIcon,
+  StarIcon,
+  UsersIcon,
   LoaderIcon,
   PencilIcon,
   SearchIcon,
@@ -72,7 +77,6 @@ interface Props {
   onPage: (n: number) => void;
   onSelectPlayer: (id: string) => void;
   onOpen: (m: Match) => void; // ouvre le replay dans le lecteur
-  onAllMatches: () => void; // retour à All matches (page joueur)
   tierCounts: Record<string, number> | null; // page joueur : matchs par tier (menu Tier)
   hidden: boolean; // lecteur ouvert par-dessus
 }
@@ -228,7 +232,7 @@ export default function MatchPanel(props: Props) {
   const last = Math.min(pg.page * PAGE_SIZE, list.length);
 
   return (
-    <section className="detail" hidden={props.hidden}>
+    <section className="detail cards" hidden={props.hidden}>
       {mon && scout && player ? (
         <PokemonPage
           species={mon}
@@ -245,15 +249,8 @@ export default function MatchPanel(props: Props) {
         <>
           {/* En-tête : titre et bilan, actions principales */}
           {view === "player" && player ? (
-            // Page joueur : retour, puis identité (avatar, nom, bilan, comptes liés) et filtres communs aux onglets
+            // Page joueur : identité (avatar, nom, bilan, comptes liés) ; retour à All matches par la barre latérale
             <header className="page-head player-head">
-              <button
-                type="button"
-                className="back-link"
-                onClick={props.onAllMatches}>
-                <ArrowLeftIcon />
-                All matches
-              </button>
               <div className="player-head-row">
                 <div className="page-title">
                   <PlayerAvatar avatar={props.avatar} />
@@ -292,9 +289,9 @@ export default function MatchPanel(props: Props) {
                           </button>
                         </>
                       )}
-                      <span className="meta">{record}</span>
                     </div>
                     {renameErr && <p className="rename-error">{renameErr}</p>}
+                    <p className="player-record">{record}</p>
                     <PlayerAccounts
                       key={player.id}
                       player={player}
@@ -303,8 +300,20 @@ export default function MatchPanel(props: Props) {
                     />
                   </div>
                 </div>
+                {/* Pas encore de fonction : emplacements prévus (notifications, favori) */}
                 <div className="page-actions">
-                  <TierEventFilters {...props} />
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Notifications (coming soon)">
+                    <BellIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Favorite (coming soon)">
+                    <StarIcon />
+                  </button>
                 </div>
               </div>
             </header>
@@ -335,30 +344,46 @@ export default function MatchPanel(props: Props) {
             </header>
           )}
 
-          {/* Onglets de la page joueur */}
+          {/* Onglets de la page joueur (icône + nom), filtres Tier / Event communs à droite */}
           {scout && (
-            <nav className="page-tabs" role="tablist">
-              {(
-                [
-                  ["overview", "Overview"],
-                  ["teams", `Teams (${all.length})`],
-                  ["usage", `Pokémon usage (${scout.usage.length})`],
-                  ...(scout.leads.length
-                    ? [["leads", `Leads (${scout.leads.length})`]]
-                    : []),
-                ] as [PlayerTab, string][]
-              ).map(([t, label]) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={shownTab === t}
-                  className={shownTab === t ? "active" : undefined}
-                  key={t}
-                  onClick={() => setTab(t)}>
-                  {label}
-                </button>
-              ))}
-            </nav>
+            <div className="tabs-row">
+              <nav className="page-tabs" role="tablist">
+                {(
+                  [
+                    ["overview", "Overview", <DashboardIcon />],
+                    ["teams", `Teams (${all.length})`, <UsersIcon />],
+                    [
+                      "usage",
+                      `Pokémon usage (${scout.usage.length})`,
+                      <PieIcon />,
+                    ],
+                    ...(scout.leads.length
+                      ? [
+                          [
+                            "leads",
+                            `Leads (${scout.leads.length})`,
+                            <FlagIcon />,
+                          ],
+                        ]
+                      : []),
+                  ] as [PlayerTab, string, ReactNode][]
+                ).map(([t, label, icon]) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={shownTab === t}
+                    className={shownTab === t ? "active" : undefined}
+                    key={t}
+                    onClick={() => setTab(t)}>
+                    {icon}
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div className="page-actions">
+                <TierEventFilters {...props} />
+              </div>
+            </div>
           )}
 
           {stats ? (

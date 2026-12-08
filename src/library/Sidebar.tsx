@@ -61,8 +61,8 @@ function Sidebar(props: Props) {
     <aside className="sidebar">
       <div className="side-brand">
         <span className="brand">
-          <img src="/icons/icon48.png" alt="" />
-          Prepdex
+          <img src="/icons/logo.svg" alt="" />
+          PrepDex
         </span>
         <ThemeButton className="side-icon" />
       </div>

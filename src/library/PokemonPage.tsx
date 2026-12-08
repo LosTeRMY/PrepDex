@@ -1,11 +1,12 @@
 // Page d'un Pokémon d'un joueur (clic sur un Pokémon dans Overview, Pokémon usage, Leads ou Frequent teammates) :
-// usage, bilan, taux de lead (gen 1-4), attaques, paires d'attaques, objets, talents, Téra, coéquipiers.
+// usage, bilan, taux de lead (gen 1-4) sous le nom ; cartes attaques, paires d'attaques, objets, talents, coéquipiers, Téra.
 // Calculée sur les matchs filtrés (tier / événement, communs à la page joueur). Une section sans donnée est masquée.
+// Chaque carte montre les premières lignes (tout tient dans la fenêtre) ; « View all N » la déplie sur place.
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { moveType } from "../lib/moves";
 import { pct } from "./data";
-import { ArrowLeftIcon } from "./icons";
+import { ArrowLeftIcon, ArrowRightIcon } from "./icons";
 import ItemIcon from "./ItemIcon";
 import PokeIcon from "./PokeIcon";
 import type { Count, PokemonDetail } from "./scout";
@@ -24,17 +25,59 @@ interface Props {
 
 const winPct = (w: number, l: number) => pct(w, w + l);
 
+// Lignes affichées par carte avant « View all »
+const LIMITS = {
+  moves: 10,
+  pairs: 4,
+  items: 5,
+  abilities: 3,
+  teammates: 5,
+  teras: 3,
+};
+type Section = keyof typeof LIMITS;
+
 export default function PokemonPage(props: Props) {
   const { species, detail: d } = props;
 
-  // En-tête d'une section : titre à gauche, précision à droite, puis le tableau encadré
-  const section = (title: string, note: ReactNode, table: ReactNode) => (
-    <section className="ov-block">
-      <div className="block-title spread">
+  // Cartes dépliées (« View all »), refermées quand on change de Pokémon
+  const [open, setOpen] = useState<Section[]>([]);
+  useEffect(() => setOpen([]), [species]);
+  const shown = <T,>(key: Section, rows: T[]) =>
+    open.includes(key) ? rows : rows.slice(0, LIMITS[key]);
+
+  // Carte : titre, précision, « View all N » / « Show less » à droite, puis le tableau
+  const section = (
+    key: Section,
+    title: string,
+    note: ReactNode,
+    total: number,
+    table: ReactNode,
+  ) => (
+    <section className="ov-block card">
+      <div className="block-title">
         <h2>{title}</h2>
         {note}
+        {total > LIMITS[key] && (
+          <button
+            type="button"
+            className="linkbtn view-all"
+            onClick={() =>
+              setOpen((o) =>
+                o.includes(key) ? o.filter((k) => k !== key) : [...o, key],
+              )
+            }>
+            {open.includes(key) ? (
+              "Show less"
+            ) : (
+              <>
+                View all {total}
+                <ArrowRightIcon />
+              </>
+            )}
+          </button>
+        )}
       </div>
-      <div className="card">{table}</div>
+      {table}
     </section>
   );
 
@@ -96,7 +139,10 @@ export default function PokemonPage(props: Props) {
               </div>
               <p className="meta num">
                 {d
-                  ? `Used in ${d.count} of ${props.analysed} matches (${d.pct}%) · ${d.w} W – ${d.l} L (${winPct(d.w, d.l)}%)`
+                  ? `Used in ${d.count} of ${props.analysed} matches (${d.pct}%) · ${d.w} W – ${d.l} L (${winPct(d.w, d.l)}%)` +
+                    (d.leadGames > 0
+                      ? ` · Lead ${pct(d.leads, d.leadGames)}% (${d.leads} of ${d.leadGames}, ${d.leadW}–${d.leadL})`
+                      : "")
                   : "Not used in these matches."}
               </p>
             </div>
@@ -107,51 +153,17 @@ export default function PokemonPage(props: Props) {
 
       {d && (
         <div className="overview">
-          {/* Résumé : usage, bilan, taux de lead (gen 1-4) */}
-          <section className="stat-strip">
-            <div className="stat">
-              <span className="stat-label">Usage</span>
-              <div className="stat-line">
-                <strong>{d.pct}%</strong>
-                <span className="meta">
-                  {d.count} of {props.analysed} matches
-                </span>
-              </div>
-            </div>
-            <div className="stat">
-              <span className="stat-label">Record</span>
-              <div className="stat-line">
-                <strong>{winPct(d.w, d.l)}%</strong>
-                <span className="meta">
-                  <span className="w">{d.w} W</span> –{" "}
-                  <span className="l">{d.l} L</span>
-                </span>
-              </div>
-            </div>
-            {d.leadGames > 0 && (
-              <div className="stat">
-                <span className="stat-label spread">
-                  Lead rate {gen("Gen 1–4")}
-                </span>
-                <div className="stat-line">
-                  <strong>{pct(d.leads, d.leadGames)}%</strong>
-                  <span className="meta">
-                    {d.leads} of {d.leadGames} games ({d.leadW}–{d.leadL})
-                  </span>
-                </div>
-              </div>
-            )}
-          </section>
-
           <div className="overview-top">
             {/* À gauche : attaques et paires d'attaques */}
             <div className="mon-col">
               {d.moves.length > 0 &&
                 section(
+                  "moves",
                   "Moves",
                   <span className="meta">
-                    {d.moves.length} moves revealed across {d.count} matches
+                    {d.moves.length} revealed across {d.count} matches
                   </span>,
+                  d.moves.length,
                   <table className="dense">
                     <thead>
                       <tr>
@@ -161,9 +173,24 @@ export default function PokemonPage(props: Props) {
                       </tr>
                     </thead>
                     <tbody>
-                      {d.moves.map((c) => (
+                      {shown("moves", d.moves).map((c) => (
                         <tr key={c.name}>
-                          <td>{c.name}</td>
+                          <td>
+                            {/* Icône du type (public/types/), place vide si le type est inconnu */}
+                            <span className="move-name">
+                              {moveType(c.name) ? (
+                                <img
+                                  className="type-icon"
+                                  src={`/types/${moveType(c.name)}.svg`}
+                                  alt=""
+                                  title={moveType(c.name)!}
+                                />
+                              ) : (
+                                <span className="type-icon" />
+                              )}
+                              {c.name}
+                            </span>
+                          </td>
                           <td className="num r">{c.count}</td>
                           <td className="num">
                             <span className="usage">
@@ -188,10 +215,10 @@ export default function PokemonPage(props: Props) {
                 )}
               {d.pairs.length > 0 &&
                 section(
+                  "pairs",
                   "Move pairs",
-                  <span className="meta">
-                    Revealed together in the same match
-                  </span>,
+                  <span className="meta">Same match</span>,
+                  d.pairs.length,
                   <table className="dense">
                     <thead>
                       <tr>
@@ -201,7 +228,7 @@ export default function PokemonPage(props: Props) {
                       </tr>
                     </thead>
                     <tbody>
-                      {d.pairs.map((c) => (
+                      {shown("pairs", d.pairs).map((c) => (
                         <tr key={c.name}>
                           <td>{c.name}</td>
                           <td className="num r">{c.count}</td>
@@ -213,23 +240,39 @@ export default function PokemonPage(props: Props) {
                 )}
             </div>
 
-            {/* À droite : objets, talents, Téra, coéquipiers */}
+            {/* À droite : objets, talents, coéquipiers, Téra (en bas, Gen 9 seulement) */}
             <div className="mon-col">
               {d.items.length > 0 &&
                 section(
+                  "items",
                   "Items",
                   gen("Gen 2+"),
-                  countTable(d.items, undefined, true),
+                  d.items.length,
+                  countTable(shown("items", d.items), undefined, true),
                 )}
               {d.abilities.length > 0 &&
-                section("Abilities", gen("Gen 3+"), countTable(d.abilities))}
-              {d.teras.length > 0 &&
-                section("Tera types", gen("Gen 9"), countTable(d.teras))}
+                section(
+                  "abilities",
+                  "Abilities",
+                  gen("Gen 3+"),
+                  d.abilities.length,
+                  countTable(shown("abilities", d.abilities)),
+                )}
               {d.teammates.length > 0 &&
                 section(
+                  "teammates",
                   "Frequent teammates",
                   <span className="meta">Same team</span>,
-                  countTable(d.teammates, props.onMon),
+                  d.teammates.length,
+                  countTable(shown("teammates", d.teammates), props.onMon),
+                )}
+              {d.teras.length > 0 &&
+                section(
+                  "teras",
+                  "Tera types",
+                  gen("Gen 9"),
+                  d.teras.length,
+                  countTable(shown("teras", d.teras)),
                 )}
             </div>
           </div>
