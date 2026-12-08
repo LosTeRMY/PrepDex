@@ -2,8 +2,9 @@
 // - all    : ☐ · Date · Tier · Player 1 · Player 2 · Event · état (pseudo du gagnant sur fond vert, du perdant sur fond rouge)
 // - player : ☐ · Date · Tier · Result (badge W / L) · Opponent & Event · Team (mini-icônes, lead en premier) · état
 // - trash  : ☐ · Date · Tier · Player 1 · Player 2 · Event
-// Un clic sur la ligne ouvre le replay dans le lecteur (match en cours : sur Showdown).
-// La case coche la ligne pour les actions groupées ; un nom de joueur ouvre sa page.
+// Fin de ligne (all, trash) : au survol, ▶ (replay dans le lecteur) et ↗ (replay dans le navigateur) ;
+// menu ⋯ toujours visible (all : Edit event, Copy link, Delete). Onglet Teams (player) : clic sur la ligne.
+// Match en cours : pastille « live » (Showdown). La case coche la ligne ; un nom de joueur ouvre sa page.
 
 import type { MouseEvent } from "react";
 import { CLIENT_URL, toID } from "../lib/protocol";
@@ -17,6 +18,8 @@ import {
   resultFor,
 } from "./data";
 import { teamOf } from "./scout";
+import { ExternalIcon, PlayIcon } from "./icons";
+import RowMenu from "./RowMenu";
 import StatusCell from "./StatusCell";
 import TeamIcons from "./TeamIcons";
 
@@ -30,6 +33,7 @@ interface Props {
   onToggle?: (roomid: string) => void; // absent : pas de case à cocher (écran What's new)
   onOpen: (m: Match) => void; // replay dans le lecteur
   onSelectPlayer: (id: string) => void;
+  events?: string[]; // suggestions de « Edit event » (menu ⋯, vue all)
 }
 
 // Ce qu'ouvre un clic sur la ligne : le replay enregistré, ou le combat en cours sur Showdown
@@ -47,6 +51,7 @@ export default function MatchRow({
   onToggle,
   onOpen,
   onSelectPlayer,
+  events,
 }: Props) {
   function open() {
     if (m.status === "live") window.open(`${CLIENT_URL}/${m.roomid}`, "_blank");
@@ -85,13 +90,44 @@ export default function MatchRow({
       {m.event ?? ""}
     </td>
   );
+  // Teams : la ligne ouvre le replay ; ailleurs, seulement le bouton ▶
+  const rowOpens = view === "player";
   const statusCell = (
     <td className="status-cell" onClick={stop}>
-      <StatusCell m={m} />
+      {rowOpens ? (
+        <StatusCell m={m} />
+      ) : (
+        <div className="row-actions">
+          {m.status === "saved" && m.replayUrl ? (
+            <>
+              <button
+                type="button"
+                className="row-icon on-hover play"
+                title="Watch replay"
+                aria-label="Watch replay"
+                onClick={() => onOpen(m)}>
+                <PlayIcon />
+              </button>
+              <a
+                className="row-icon on-hover"
+                href={m.replayUrl}
+                target="_blank"
+                rel="noopener"
+                title="Open in browser"
+                aria-label="Open in browser">
+                <ExternalIcon />
+              </a>
+            </>
+          ) : (
+            <StatusCell m={m} />
+          )}
+          {view === "all" && <RowMenu m={m} events={events ?? []} />}
+        </div>
+      )}
     </td>
   );
   const cls = (extra?: string) =>
-    [canOpen(m) && "clickable", selected && "selected", extra]
+    [rowOpens && canOpen(m) && "clickable", selected && "selected", extra]
       .filter(Boolean)
       .join(" ") || undefined;
   const playerButton = (name: string, extra?: string) => (
@@ -108,13 +144,14 @@ export default function MatchRow({
 
   if (view === "trash") {
     return (
-      <tr className={cls()} onClick={open}>
+      <tr className={cls()}>
         {checkCell}
         {dateCell}
         {tierCell}
         <td>{m.p1 || "?"}</td>
         <td>{m.p2 || "?"}</td>
         {eventCell}
+        {statusCell}
       </tr>
     );
   }
@@ -168,7 +205,7 @@ export default function MatchRow({
   );
 
   return (
-    <tr className={cls()} onClick={open}>
+    <tr className={cls()}>
       {checkCell}
       {dateCell}
       {tierCell}

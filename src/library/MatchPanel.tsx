@@ -16,6 +16,7 @@ import {
 import MatchRow, { type View } from "./MatchRow";
 import {
   ArrowLeftIcon,
+  LayersIcon,
   LoaderIcon,
   PencilIcon,
   SearchIcon,
@@ -38,7 +39,7 @@ import TierEventFilters from "./TierEventFilters";
 const HEADS: Record<View, string[]> = {
   all: ["Date", "Tier", "Player 1", "Player 2", "Event", ""],
   player: ["Date", "Tier", "Result", "Opponent & Event", "Team", ""],
-  trash: ["Date", "Tier", "Player 1", "Player 2", "Event"],
+  trash: ["Date", "Tier", "Player 1", "Player 2", "Event", ""],
 };
 
 const TAB_LABELS: Record<PlayerTab, string> = {
@@ -310,8 +311,15 @@ export default function MatchPanel(props: Props) {
           ) : (
             <header className="page-head">
               <div className="title-line">
+                {view === "all" && (
+                  <span className="title-icon">
+                    <LayersIcon />
+                  </span>
+                )}
                 <h1>{title}</h1>
-                <span className="meta">{record}</span>
+                <span className={view === "all" ? "count-pill" : "meta"}>
+                  {record}
+                </span>
               </div>
               {view === "all" && (
                 <div className="page-actions">
@@ -490,6 +498,7 @@ export default function MatchPanel(props: Props) {
                         onToggle={toggle}
                         onOpen={props.onOpen}
                         onSelectPlayer={props.onSelectPlayer}
+                        events={props.allEvents}
                       />
                     ))}
                   </tbody>

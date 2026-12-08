@@ -12,7 +12,7 @@ import { getSettings } from "../shared/settings";
 import { useSettings, useStorage } from "../shared/storage";
 import { addTournamentReplays } from "./actions";
 import { EXPIRED_KEY } from "./expired";
-import { fmtDay, paginate, timeAgo } from "./data";
+import { eventsOf, fmtDay, paginate, timeAgo } from "./data";
 import { ArrowRightIcon, LoaderIcon, PlusIcon } from "./icons";
 import MatchRow from "./MatchRow";
 import {
@@ -73,6 +73,7 @@ export default function WhatsNew(props: Props) {
     [matches, since],
   );
   const pg = paginate(fresh, page);
+  const allEvents = useMemo(() => eventsOf(matches), [matches]); // suggestions de « Edit event »
 
   async function onCheck(tiers = settings.tiers) {
     setError(null);
@@ -305,6 +306,7 @@ export default function WhatsNew(props: Props) {
                       accounts={null}
                       onOpen={props.onOpen}
                       onSelectPlayer={props.onSelectPlayer}
+                      events={allEvents}
                     />
                   ))}
                 </tbody>

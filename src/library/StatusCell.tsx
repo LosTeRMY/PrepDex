@@ -1,5 +1,5 @@
 // État d'un match, affiché seulement quand il sort de l'ordinaire : live (point vert) / fetching… / not fetched ↻.
-// Un replay enregistré n'affiche rien (la ligne elle-même l'ouvre).
+// Un replay enregistré n'affiche rien ici (bouton ▶ de MatchRow, ou la ligne dans l'onglet Teams).
 
 import { useState } from "react";
 import { CLIENT_URL } from "../lib/protocol";

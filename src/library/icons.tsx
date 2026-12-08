@@ -130,6 +130,37 @@ export function LibraryIcon() {
   );
 }
 
+// play (ouvrir un replay)
+export function PlayIcon() {
+  return (
+    <svg {...base}>
+      <polygon points="6 3 20 12 6 21 6 3" />
+    </svg>
+  );
+}
+
+// ellipsis (menu d'une ligne)
+export function EllipsisIcon() {
+  return (
+    <svg {...base}>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </svg>
+  );
+}
+
+// layers (titre All matches)
+export function LayersIcon() {
+  return (
+    <svg {...base}>
+      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+    </svg>
+  );
+}
+
 // folder-input
 export function MoveIcon() {
   return (
