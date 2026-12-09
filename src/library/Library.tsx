@@ -18,7 +18,11 @@ import Sidebar from "./Sidebar";
 import AddReplayDialog from "./AddReplayDialog";
 import MatchPanel from "./MatchPanel";
 import ReplayPanel from "./ReplayPanel";
+import Settings from "./Settings";
+import { useStorage } from "../shared/storage";
+import { GOTO_KEY, type LibraryGoto } from "../shared/players";
 import WhatsNew from "./WhatsNew";
+import { mainNames, NameContext } from "./names";
 import type { Match } from "../lib/types";
 import type { View } from "./MatchRow";
 
@@ -49,6 +53,7 @@ export default function Library() {
   const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou page joueur)
   const [adding, setAdding] = useState(false); // fenêtre « Add replays »
   const [home, setHome] = useState(true); // écran What's new, page d'accueil (ouverture de la bibliothèque)
+  const [settingsOpen, setSettingsOpen] = useState(false); // page Settings
   const [since, setSince] = useState<number | null | undefined>(undefined); // visite précédente
   useEffect(() => {
     previousVisit.then(setSince);
@@ -60,6 +65,8 @@ export default function Library() {
     [matches, groups],
   );
   const tiers = useMemo(() => tiersOf(matches), [matches]);
+  // Nom principal des comptes regroupés, affiché dans les tableaux de matchs
+  const nameOf = useMemo(() => mainNames(groups), [groups]);
   const player = selected
     ? (players.find(
         (p) => p.id === selected || p.accounts.includes(selected),
@@ -125,6 +132,7 @@ export default function Library() {
   // Actions (useCallback : mêmes fonctions d'un rendu à l'autre, pour que PlayerList ne se redessine pas)
   const selectPlayer = useCallback((id: string | null) => {
     setHome(false);
+    setSettingsOpen(false);
     setSelected(id);
     setInTrash(false);
     setReplay(null);
@@ -132,6 +140,7 @@ export default function Library() {
   }, []);
   const openTrash = useCallback(() => {
     setHome(false);
+    setSettingsOpen(false);
     setSelected(null);
     setInTrash(true);
     setReplay(null);
@@ -139,22 +148,40 @@ export default function Library() {
   }, []);
   const openHome = useCallback(() => {
     setHome(true);
+    setSettingsOpen(false);
+    setSelected(null);
+    setInTrash(false);
+    setReplay(null);
+  }, []);
+  const openSettings = useCallback(() => {
+    setHome(false);
+    setSettingsOpen(true);
     setSelected(null);
     setInTrash(false);
     setReplay(null);
   }, []);
 
+  // « Manage » dans le popup : ouvre Settings (demande récente seulement, puis effacée)
+  const goto = useStorage<LibraryGoto | null>(GOTO_KEY, null);
+  useEffect(() => {
+    if (goto?.page !== "settings") return;
+    if (Date.now() - goto.at < 10_000) openSettings();
+    chrome.storage.local.remove(GOTO_KEY);
+  }, [goto, openSettings]);
+
   return (
-    <>
+    <NameContext.Provider value={nameOf}>
       <main className="cols">
         <Sidebar
-          matches={matches}
           players={players}
           search={search}
           sort={playerSort}
           home={home}
-          selected={!home && view === "player" ? player!.id : null}
-          inTrash={!home && view === "trash"}
+          settings={settingsOpen}
+          selected={
+            !home && !settingsOpen && view === "player" ? player!.id : null
+          }
+          inTrash={!home && !settingsOpen && view === "trash"}
           allCount={matches.length}
           trashCount={trash.length}
           onSearch={setSearch}
@@ -162,6 +189,7 @@ export default function Library() {
           onSelect={selectPlayer}
           onTrash={openTrash}
           onHome={openHome}
+          onSettings={openSettings}
         />
         <>
           {replay && (
@@ -180,6 +208,12 @@ export default function Library() {
                 onSelectPlayer={selectPlayer}
               />
             )
+          ) : settingsOpen ? (
+            <Settings
+              matches={matches}
+              players={players}
+              onSelectPlayer={selectPlayer}
+            />
           ) : (
             <MatchPanel
               hidden={!!replay}
@@ -219,6 +253,6 @@ export default function Library() {
       {adding && (
         <AddReplayDialog events={allEvents} onClose={() => setAdding(false)} />
       )}
-    </>
+    </NameContext.Provider>
   );
 }

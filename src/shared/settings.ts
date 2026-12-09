@@ -18,7 +18,7 @@ export interface Status {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  enabled: true,
+  enabled: false, // offline à l'installation : l'utilisateur choisit ses tiers puis passe en online
   tiers: [],
   notifications: true,
 };

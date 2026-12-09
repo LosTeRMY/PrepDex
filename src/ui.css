@@ -2,7 +2,9 @@
 @import "@fontsource/red-hat-display/latin-500.css";
 @import "@fontsource/red-hat-display/latin-600.css";
 @import "@fontsource/red-hat-display/latin-700.css";
+@import "@fontsource/red-hat-display/latin-800.css";
 @import "@fontsource/red-hat-display/latin-ext-600.css";
+@import "@fontsource/red-hat-display/latin-ext-800.css";
 @import "@fontsource/commissioner/latin-400.css";
 @import "@fontsource/commissioner/latin-500.css";
 @import "@fontsource/commissioner/latin-600.css";
@@ -11,7 +13,7 @@
 @import "@fontsource/commissioner/latin-ext-600.css";
 @import "@fontsource/source-code-pro/latin-500.css";
 
-/* Jetons du design system (docs/maquettes/prepdesk_design_system.md).
+/* Jetons du design system de l'app (la référence du design, ce sont ces variables).
    Surfaces : surface (fond) < lowest (panneaux blancs) ; low (barre latérale) < container < high < highest (sélection). */
 :root {
   color-scheme: light;
@@ -30,6 +32,9 @@
   --on-primary: #ffffff;
   --secondary-container: #e8e0ff;
   --tier-bg: #f1ecff; /* puce de tier, un cran plus clair */
+  /* Cartes (et tableau / barre de filtres en carte) : blanc à peine teinté de violet, bordure douce */
+  --card-bg: #fffeff;
+  --card-border: #ecebf7;
   --on-secondary-container: #2a1470;
   --success: #15803d;
   --success-container: #dcfce7;
@@ -79,6 +84,8 @@
   --live-soft: var(--warning-container);
 }
 :root[data-theme="dark"] {
+  --card-bg: var(--surface-lowest);
+  --card-border: var(--surface-high);
   color-scheme: dark;
   /* Bleus nuit teintés de violet (maquette), pas de gris neutres */
   --surface: #0e0d20;
@@ -117,7 +124,8 @@
 /* Chrome injecte body { font-size: 75% } dans les pages d'extension sous Windows : on redéfinit police et taille. */
 body { margin: 0; background: var(--bg); color: var(--text); font: 500 var(--fs-body)/1.4 var(--font-body); -webkit-font-smoothing: antialiased; }
 h1, h2 { margin: 0; font-family: var(--font-head); font-weight: 600; }
-h1 { font-size: var(--fs-title); line-height: 30px; letter-spacing: -.3px; }
+/* Titres communs à toute l'app : titre de page (h1) 24 px extra-gras ; titre de carte 16 px gras (17 px extra-gras avec icône : What's new, Settings) */
+h1 { font-size: var(--fs-title); line-height: 30px; letter-spacing: -.3px; font-weight: 800; }
 h2 { font-size: var(--fs-secondary); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 8px; }
 
 button, .btn, input, select {
@@ -128,8 +136,6 @@ button, .btn, input, select {
 }
 button, .btn { cursor: pointer; font-weight: 500; }
 .btn { display: inline-flex; align-items: center; }
-.icon-btn { width: 35px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.icon-btn svg { width: 18px; height: 18px; }
 button:hover, .btn:hover { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { display: inline-flex; align-items: center; gap: var(--sp-sm); background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
@@ -149,8 +155,28 @@ body.popup { width: 340px; }
 .block { padding: 12px; border-bottom: 1px solid var(--line); }
 .block.row, .row { display: flex; gap: 8px; }
 .block.row .primary { flex: 1; }
+/* Popup (maquette) : logo plus grand, ⚙ encadré, notifications avec icône et sous-titre, compteur des tiers,
+   boutons avec icônes */
+body.popup .brand { gap: 10px; font: 800 18px/1 var(--font-head); letter-spacing: -.2px; }
+body.popup .brand img { width: 28px; height: 28px; }
+body.popup .block { padding: 14px; border-bottom-color: var(--surface-high); }
+body.popup .bar { padding: 12px 14px; border-bottom-color: var(--surface-high); }
+.pop-gear { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-radius: var(--radius-md); color: var(--on-surface-variant); }
+.pop-gear svg { width: 17px; height: 17px; }
+.pop-notif { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.pop-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pop-text strong { font: 800 15px/18px var(--font-head); color: var(--text); }
+.pop-text span { font-size: var(--fs-secondary); line-height: 15px; color: var(--on-surface-variant); }
+.pop-notif .switch { flex: none; appearance: none; width: 34px; height: 20px; padding: 0; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; border: 0; transition: background .15s; }
+.pop-hint { margin-left: 52px; }
+.pop-label { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font: 800 15px/18px var(--font-head); color: var(--text); }
+.pop-label-ico { display: inline-flex; color: var(--primary); }
+.pop-label-ico svg { width: 18px; height: 18px; }
+.pop-count { margin-left: auto; padding: 2px 9px; border-radius: 99px; background: var(--surface-container); color: var(--on-surface-variant); font: 600 var(--fs-secondary)/16px var(--font-body); font-variant-numeric: tabular-nums; }
+body.popup .block.row button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; font-weight: 600; }
+body.popup .block.row button svg { width: 16px; height: 16px; }
 /* Pastille de statut = interrupteur, dimensions de la maquette Figma (padding 8/2, hauteur 17).
-   Largeur fixe = celle de « connected » (le .sizer invisible la réserve), donc rien ne bouge.
+   Largeur fixe = celle de « offline » (le .sizer invisible la réserve), donc rien ne bouge.
    Le rond glisse à droite (surveillance active) ou à gauche (pause) ; 21 px = 8 de padding + 9 de rond + 4 d'écart. */
 .status { position: relative; display: inline-flex; align-items: center; height: 17px; padding: 2px 21px 2px 8px; border: 0; border-radius: 99px; font-size: var(--fs-label); line-height: 13px; white-space: nowrap; color: inherit; background: var(--line); transition: padding .15s, background-color .15s, color .15s; }
 .status.ok { background: var(--win-soft); color: var(--win); }
@@ -169,12 +195,9 @@ body.popup { width: 340px; }
 .switch:checked { background: var(--accent); }
 .switch:checked::after { transform: translateX(14px); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 99px; background: var(--accent-soft); font-weight: 500; }
 .chip button { height: auto; border: 0; background: transparent; padding: 0 6px; font-size: 14px; line-height: 1; color: var(--muted); }
 .chip button:hover { color: var(--loss); }
-.add { display: flex; gap: 6px; }
-.add input { flex: 1; min-width: 0; }
 
 details summary { cursor: pointer; color: var(--muted); }
 details[open] summary { margin-bottom: 8px; }
@@ -186,7 +209,7 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 .cols { flex: 1; display: grid; grid-template-columns: 256px 1fr; min-height: 0; }
 .pad { padding: 8px 12px; }
 
-/* Barre latérale : marque + thème, navigation, joueurs, sauvegarde */
+/* Barre latérale : marque + thème, navigation, joueurs, Settings en pied */
 .sidebar {
   display: flex; flex-direction: column; min-height: 0;
   background: linear-gradient(180deg, #1b1a3d 0%, #241c55 55%, #33208a 100%); border-right: 0;
@@ -226,7 +249,7 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 .nav-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-item .count { font-size: var(--fs-label); font-variant-numeric: tabular-nums; color: var(--muted); }
 .side-nav .count { padding: 2px 6px; border-radius: var(--radius-sm); background: var(--surface-lowest); }
-.side-players { flex: 1; display: flex; flex-direction: column; gap: var(--sp-sm); min-height: 0; padding: var(--sp-md); }
+.side-players { flex: 1; display: flex; flex-direction: column; gap: var(--sp-sm); min-height: 0; padding: var(--sp-md) var(--sp-md) 0; } /* liste jusqu'au trait du pied */
 .side-players-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--sp-xs); }
 .side-players-head .side-label { padding: 0; }
 .sort-btn { height: auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font-size: var(--fs-label); }
@@ -241,9 +264,97 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 .player-list .nav-item { padding-top: 3px; padding-bottom: 3px; color: var(--text); }
 .initial { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface-high); color: var(--muted); font-size: var(--fs-label); font-weight: 500; }
 .nav-item.active .initial { background: var(--secondary-container); color: var(--on-secondary-container); }
+/* Favori : étoile pleine à la place de l'initiale */
+.initial.fav { background: transparent; color: var(--primary); }
+.nav-item.active .initial.fav { background: transparent; color: var(--primary); }
+.initial.fav svg { width: 14px; height: 14px; fill: currentColor; }
 .side-foot { display: flex; align-items: center; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-lg); border-top: 1px solid var(--line); font-size: var(--fs-label); color: var(--muted); }
 .side-foot .linkbtn, .side-foot .btn { height: auto; padding: 0; border: 0; background: none; color: var(--muted); font-weight: 500; font-size: var(--fs-label); cursor: pointer; }
 .side-foot .linkbtn:hover, .side-foot .btn:hover { color: var(--text); text-decoration: underline; }
+.side-foot:has(.nav-item) { padding: var(--sp-xs) var(--sp-md); }
+.side-foot .nav-item { flex: 1; font-size: var(--fs-body); }
+/* Fond violet léger commun : puces des tiers suivis, carrés d'icône de Settings */
+:root { --accent-chip: color-mix(in srgb, var(--primary) 16%, var(--surface-lowest)); }
+/* Page Settings (maquette « settings ») : deux colonnes de cartes ; en-tête de carte = icône dans un carré teinté,
+   titre, sous-titre ; mêmes tailles de texte que le reste de l'app */
+.detail.cards .page-head.set-page-head { justify-content: flex-start; gap: var(--sp-lg); padding-top: var(--sp-lg); padding-bottom: 28px; }
+.set-page-head p { margin: 2px 0 0; font-size: var(--fs-body); color: var(--on-surface-variant); }
+.set-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--accent-chip); color: var(--primary); }
+.set-ico svg { width: 23px; height: 23px; stroke-width: 2.2; }
+.set-ico.big { width: 52px; height: 52px; border-radius: var(--radius-xl); }
+.set-ico.big svg { width: 27px; height: 27px; }
+.settings { font-size: var(--fs-body); }
+.set-cols { display: grid; grid-template-columns: 23fr 17fr; align-items: stretch; gap: var(--sp-lg) 18px; }
+.set-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.card.set-card { padding: 14px 16px; overflow: visible; }
+/* Titre de carte plus grand que son sous-titre (hiérarchie de la maquette) */
+.set-card .set-head h2 { font-size: 20px; line-height: 20px; }
+.set-head { display: flex; align-items: center; gap: 12px; }
+.set-head p { margin: 1px 0 0; letter-spacing: -.1px; font-size: var(--fs-secondary); line-height: 15px; color: var(--on-surface-variant); }
+.set-aside { margin-left: auto; align-self: center; font-size: var(--fs-body); color: var(--on-surface-variant); white-space: nowrap; }
+.set-body { display: flex; flex-direction: column; gap: var(--sp-sm); margin-top: 14px; }
+/* Trait discret entre l'en-tête Notifications et les tiers suivis */
+.set-body.set-split { padding-top: 14px; border-top: 1px solid var(--surface-high); }
+.set-label { display: flex; align-items: center; gap: 8px; font: 800 15px/18px var(--font-head); color: var(--text); }
+.set-label-ico { display: inline-flex; color: var(--primary); }
+.set-label-ico svg { width: 18px; height: 18px; }
+.set-label .meta { margin-left: auto; font: 500 var(--fs-secondary)/1 var(--font-body); color: var(--on-surface-variant); }
+.set-info { display: inline-flex; color: var(--on-surface-variant); cursor: help; }
+.set-info svg { width: 14px; height: 14px; }
+.set-rows { gap: 0; margin-top: 8px; }
+.set-info-rows > .set-row + .set-row { border-top: 1px solid var(--surface-high); }
+.set-row { display: grid; grid-template-columns: 158px 1fr; align-items: center; gap: var(--sp-md); padding: 6px 0; color: var(--on-surface-variant); }
+.set-row .small-btn { justify-content: center; height: 38px; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); border-radius: var(--radius-md); }
+.set-row .small-btn svg { width: 17px; height: 17px; }
+.set-rows.set-info-rows .set-row { grid-template-columns: 105px 1fr; }
+.set-key { font-weight: 600; color: var(--text); }
+.version-pill { justify-self: start; padding: 3px 9px; border-radius: var(--radius-sm); background: var(--tier-bg); color: var(--primary); font-weight: 700; }
+.set-author { display: inline-flex; align-items: center; gap: 6px; justify-self: start; color: var(--primary); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.set-author svg, .set-link-btn svg { width: 16px; height: 16px; }
+.set-link-btn { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; height: 40px; padding: 0 18px; border: 1px solid color-mix(in srgb, var(--primary) 60%, var(--surface-lowest)); border-radius: var(--radius-md); background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 6%, var(--surface-lowest)), color-mix(in srgb, var(--primary) 11%, var(--surface-lowest))); color: var(--primary); font-weight: 700; font-size: 14px; text-decoration: none; }
+.set-link-btn:hover { border-color: var(--primary); background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 9%, var(--surface-lowest)), color-mix(in srgb, var(--primary) 12%, var(--surface-lowest))); }
+.set-disclaimer { margin: var(--sp-sm) 0 0; font-size: var(--fs-secondary); color: var(--muted); }
+/* Tableau des joueurs suivis : lignes hautes, initiale dans un rond lavande, nom en violet */
+.set-card table { font-size: var(--fs-body); }
+.set-card th { height: 32px; font-size: var(--fs-secondary); font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--tier-bg) 55%, var(--surface-lowest)); }
+.set-card td { height: 42px; border-bottom-color: var(--surface-high); }
+.set-card th.num, .set-card td.num { text-align: center; }
+.set-player { display: inline-flex; align-items: center; gap: 10px; }
+.set-player .initial { width: 22px; height: 22px; background: var(--tier-bg); color: var(--on-surface-variant); font-size: var(--fs-secondary); font-weight: 600; }
+.set-player .plink { color: var(--primary); font-weight: 700; font-size: var(--fs-body); }
+.set-card .small-btn.icon-only { width: 36px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--on-surface-variant); }
+.set-card .small-btn.icon-only svg { width: 13px; height: 13px; }
+.set-card .empty-state { padding: var(--sp-xl) var(--sp-md) var(--sp-sm); }
+.set-card .empty-state strong { font: 800 18px/22px var(--font-head); }
+.set-card .empty-state p { margin: 0; font-size: var(--fs-body); }
+/* Illustration de l'état vide (maquette) : nuage lavande, icône au milieu, trois petits traits en haut à droite */
+.empty-cloud { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 67px; margin-bottom: var(--sp-sm); color: var(--primary); }
+.empty-cloud .cloud { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--accent-chip); stroke: none; }
+.empty-cloud .cloud .rays { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* icône au centre du corps du nuage (un peu sous le milieu de l'image) */
+.empty-cloud > svg:last-child { position: relative; width: 34px; height: 34px; margin-top: 18px; }
+/* Colonnes de même hauteur : la dernière carte de gauche descend jusqu'en bas */
+.set-col:first-child > .set-card:last-child { flex: 1; }
+/* Encadré lavande sous l'en-tête Notifications, phrase d'aide sous le champ des tiers, interrupteur plus grand */
+.set-note { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 9px 12px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--primary) 9%, var(--surface-lowest)); font-size: var(--fs-secondary); color: var(--text); }
+.set-note svg { flex: none; width: 15px; height: 15px; }
+.set-help { margin: 2px 0 0; font-size: var(--fs-secondary); color: var(--on-surface-variant); }
+.set-card .switch-row .switch { width: 44px; height: 24px; }
+.set-card .switch-row .switch::after { width: 20px; height: 20px; }
+.set-card .switch-row .switch:checked::after { transform: translateX(20px); }
+.settings td.actions-cell, .settings th.actions-cell { width: 1%; text-align: right; }
+/* Champ des tiers suivis (popup et Settings) : puces dans le champ, saisie à la suite, liste des tiers sous le champ */
+.tier-picker { position: relative; }
+.tier-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 5px 34px 5px 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-lowest); position: relative; cursor: text; }
+.tier-field:focus-within { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+.tier-field .chip { height: 28px; padding: 0 2px 0 10px; border-radius: var(--radius); background: var(--accent-chip); color: var(--text); font-size: 14px; font-weight: 700; }
+.tier-field .chip button { color: var(--primary); font-weight: 700; }
+.tier-field input { flex: 1; min-width: 90px; height: 26px; font-size: var(--fs-body); padding: 0 4px; border: 0; background: transparent; }
+.tier-field input:focus { outline: none; }
+.tier-toggle { position: absolute; top: 7px; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; padding: 0; border: 0; background: none; color: var(--muted); }
+.tier-toggle:hover { color: var(--text); }
+.tier-toggle svg { width: 16px; height: 16px; }
+.suggest-list.tier-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); max-height: 220px; }
 
 .detail { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
 
@@ -255,10 +366,10 @@ body.library { height: 100vh; min-width: 1000px; min-height: 560px; display: fle
 /* All matches : icône devant le titre, nombre de matchs dans une pastille grise (comme les comptes liés) */
 .title-icon { align-self: center; display: inline-flex; color: var(--primary); }
 .title-icon svg { width: 24px; height: 24px; }
-.title-line .title-icon + h1 { margin-left: calc(var(--sp-sm) - var(--sp-md)); font-weight: 700; }
+.title-line .title-icon + h1 { margin-left: calc(var(--sp-sm) - var(--sp-md)); }
 .count-pill { align-self: center; padding: 2px var(--sp-sm); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-container); font-size: var(--fs-label); font-weight: 500; line-height: 16px; color: var(--muted); }
 /* Renommage du joueur : champ à la place du titre, même police ; erreur dessous */
-.title-line input.title-input { height: auto; min-width: 0; max-width: 100%; margin: -1px -9px; padding: 0 8px; border-color: var(--primary); border-radius: var(--radius-sm); background: var(--surface-lowest); font: 600 var(--fs-title)/30px var(--font-head); letter-spacing: -.3px; color: var(--text); }
+.title-line input.title-input { height: auto; min-width: 0; max-width: 100%; margin: -1px -9px; padding: 0 8px; border-color: var(--primary); border-radius: var(--radius-sm); background: var(--surface-lowest); font: 800 var(--fs-title)/30px var(--font-head); letter-spacing: -.3px; color: var(--text); }
 .rename-error { margin: 2px 0 0; font-size: var(--fs-label); color: var(--error); }
 .page-actions { display: flex; align-items: center; gap: var(--sp-sm); flex: none; }
 .page-actions button { white-space: nowrap; }
@@ -290,9 +401,9 @@ td.num .time { margin-left: 4px; color: var(--outline); }
 /* All matches et Corbeille : filtres et tableau chacun dans sa carte, sur le fond teinté (comme What's new) */
 .detail.cards { background: var(--surface); }
 .detail.cards .page-head { border-bottom: 0; padding-bottom: var(--sp-md); }
-.detail.cards .toolbar { margin: 0 var(--sp-xl) var(--sp-md); padding: var(--sp-sm) var(--sp-md) var(--sp-md); border: 1px solid var(--surface-high); border-radius: var(--radius-xl); background: var(--surface-lowest); box-shadow: var(--shadow-card); }
+.detail.cards .toolbar { margin: 0 var(--sp-xl) var(--sp-md); padding: var(--sp-sm) var(--sp-md) var(--sp-md); border: 1px solid var(--card-border); border-radius: var(--radius-xl); background: var(--card-bg); box-shadow: var(--shadow-card); }
 .detail.cards .select-banner { margin: 0 var(--sp-xl) var(--sp-md); border-radius: var(--radius-md); }
-.detail.cards > .table-wrap { flex: 0 1 auto; min-height: 0; margin: 0 var(--sp-xl) var(--sp-lg); padding: 0 0 var(--sp-md); border: 1px solid var(--surface-high); border-radius: var(--radius-xl); background: var(--surface-lowest); box-shadow: var(--shadow-card); }
+.detail.cards > .table-wrap { flex: 0 1 auto; min-height: 0; margin: 0 var(--sp-xl) var(--sp-lg); padding: 0 0 var(--sp-md); border: 1px solid var(--card-border); border-radius: var(--radius-xl); background: var(--card-bg); box-shadow: var(--shadow-card); }
 .detail.cards > .table-wrap table { background: transparent; }
 .detail.cards .pager { padding: var(--sp-md) 0 0; }
 /* Page joueur : barre des onglets Teams / usage / leads sans carte (posée sur le fond), lignes à mini-icônes de 28 px */
@@ -318,7 +429,7 @@ td.num { font-variant-numeric: tabular-nums; color: var(--muted); }
 .link:hover { text-decoration: underline; }
 .linkbtn { height: auto; border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; }
 .linkbtn:hover { text-decoration: underline; }
-/* Petit bouton icône (crayon de From tournaments) : visible au survol de la ligne, 25 % puis 100 % au survol de l'icône. */
+/* Petit bouton icône (lignes de From tournaments) : visible au survol de la ligne, 25 % puis 100 % au survol de l'icône. */
 .del { display: inline-flex; height: auto; margin-left: auto; padding: 0; border: 0; background: none; color: var(--muted); opacity: 0; transition: opacity .1s; }
 .del svg { width: 16px; height: 16px; }
 tbody tr:hover .del, .del:focus-visible { opacity: .25; }
@@ -386,7 +497,7 @@ input.tournament-name { height: 28px; }
 .tag.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
 .tag.fetching { background: var(--warning-container); color: var(--on-warning-container); }
 .tag.missing { cursor: pointer; }
-/* En-tête de la page joueur : retour, identité, comptes liés, filtres */
+/* En-tête de la page joueur : identité, comptes liés, filtres */
 .player-head { flex-direction: column; align-items: stretch; gap: var(--sp-sm); padding-top: var(--sp-sm); }
 /* Identité à gauche (se resserre : moins de puces de comptes), filtres à droite : toujours sur une ligne */
 .player-head-row { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--sp-lg); }
@@ -396,12 +507,15 @@ input.tournament-name { height: 28px; }
 .player-head .page-title { gap: var(--sp-lg); }
 /* Page joueur : tout l'Overview tient dans la fenêtre à sa taille maximum (pas de lien retour, espaces serrés) */
 .detail.cards .page-head.player-head:not(:has(.back-link)) { padding-top: var(--sp-md); padding-bottom: var(--sp-xs); }
-/* Page joueur : grand nom, bilan sur sa ligne, cloche et étoile (sans fonction pour l'instant) */
-.player-head .title-line h1 { font-size: 28px; line-height: 34px; font-weight: 700; }
-.player-head .title-line input.title-input { font-size: 28px; line-height: 34px; font-weight: 700; }
+/* Page joueur : grand nom, bilan sur sa ligne, cloche (joueur suivi) et étoile (favori) */
+.player-head .title-line h1 { font-size: 28px; line-height: 34px; }
+.player-head .title-line input.title-input { font-size: 28px; line-height: 34px; font-weight: 800; }
 .player-record { margin: 2px 0 0; font-size: var(--fs-body); color: var(--muted); }
 .icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--surface-high); border-radius: var(--radius-md); background: var(--surface-lowest); color: var(--muted); box-shadow: var(--shadow-card); }
 .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+/* Cloche / étoile actives : pleines, en violet */
+.icon-btn.on { border-color: var(--primary); color: var(--primary); }
+.icon-btn.on svg { fill: currentColor; }
 .icon-btn svg { width: 17px; height: 17px; }
 /* Ligne des onglets : onglets à gauche, filtres à droite, trait commun dessous */
 .tabs-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-lg); margin: 0 var(--sp-xl) var(--sp-md); border-bottom: 1px solid var(--line); }
@@ -465,12 +579,20 @@ input.tournament-name { height: 28px; }
 .player-cell .name-tag.won { background: var(--success-container); color: var(--on-success-container); }
 .player-cell .name-tag.lost { background: var(--error-container); color: var(--on-error-container); }
 .event-cell { color: var(--muted); }
-/* Texte long (nom d'événement) : la cellule prend la place restante et coupe avec « … » (texte complet au survol),
-   le tableau ne dépasse jamais de la fenêtre */
-.event-cell, .opp-event { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Noms d'événement longs coupés « … » (max-width: 0 : le contenu n'élargit pas la colonne) ; onglet Teams :
+   Opponent & Event prend toute la largeur restante */
+.event-cell, .opp-event { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.opp-event { width: 100%; }
+/* Tableaux de matchs (All matches, Corbeille, What's new) : colonnes réparties sur toute la largeur comme la maquette,
+   tier centré ; la case et les actions prennent le reste */
+table.matches td.date-cell { width: 14%; }
+table.matches .tier-cell { width: 21%; text-align: center; }
+table.matches .player-cell { width: 19%; }
+table.matches .event-cell { width: 15%; }
+table.matches td.num .time { margin-left: 8px; }
 
-/* Avatar Showdown à côté du nom (page joueur) : sprite seul, sans rond ni cadre, 76 px (95 % de sa taille réelle) ;
-   les images ont du vide en haut et en bas : marge négative de 6 px pour ne pas agrandir l'en-tête */
+/* Avatar Showdown à côté du nom (page joueur) : sprite seul, sans rond ni cadre, 88 px ;
+   les images ont du vide en haut et en bas : marge négative de 8 px pour ne pas agrandir l'en-tête */
 .avatar { width: 88px; height: 88px; flex: none; margin: -8px 0; object-fit: contain; }
 
 /* Page joueur : mini-icônes, onglets, Overview */
@@ -518,9 +640,11 @@ table.dense .poke-icon { margin: -5px 0; }
 .ov-status { padding: 0 var(--sp-xl) var(--sp-sm); }
 .ov-block { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
 .block-title { display: flex; align-items: baseline; gap: var(--sp-sm); }
-.block-title h2 { margin: 0; font: 700 var(--fs-section)/20px var(--font-head); letter-spacing: -.1px; text-transform: none; color: var(--text); }
+.block-title h2, .set-head h2 { margin: 0; font: 700 16px/22px var(--font-head); letter-spacing: -.1px; text-transform: none; color: var(--text); }
+/* Titres de carte avec icône (What's new, Settings) : plus marqués ; pas ceux des pages joueur / Pokémon */
+.block-title:has(.title-ico) h2, .set-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
 /* Carte : marge intérieure, le tableau est posé dedans avec son en-tête en bandeau gris arrondi */
-.card { padding: var(--sp-md); border: 1px solid var(--surface-high); border-radius: var(--radius-xl); background: var(--surface-lowest); box-shadow: var(--shadow-card); overflow: auto; }
+.card { padding: var(--sp-md); border: 1px solid var(--card-border); border-radius: var(--radius-xl); background: var(--card-bg); box-shadow: var(--shadow-card); overflow: auto; }
 .card table { border: 0; border-radius: 0; background: transparent; }
 .card th { position: static; height: 24px; padding: 3px var(--sp-md); border-bottom: 0; font-size: var(--fs-secondary); font-weight: 500; text-transform: none; letter-spacing: .1px; background: var(--surface-low); }
 .card th:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
@@ -562,8 +686,10 @@ td.strong { font-weight: 600; }
 .thread-link:hover { color: var(--accent); text-decoration: underline; }
 
 /* Page Pokémon */
-.block-title.spread { justify-content: space-between; }
-.mon-badge { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--secondary-container); }
+/* Ligne de chiffres collée au titre (sans la marge par défaut des paragraphes) */
+.mon-badge + div > p { margin: 2px 0 0; }
+/* Cadre du Pokémon (page Pokémon) : carré de 53 px, aussi haut que le titre et la ligne de chiffres ; le sprite garde sa taille */
+.mon-badge { display: inline-flex; align-items: center; justify-content: center; width: 53px; height: 53px; flex: none; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--secondary-container); }
 .gen-tag { font: 500 var(--fs-label) var(--font-mono); color: var(--muted); }
 .mon-col { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
 .mon-col > * { flex-shrink: 0; }
@@ -631,7 +757,7 @@ tr:hover .row-icon.on-hover, .row-icon.on-hover:focus-visible { opacity: 1; }
 /* Écran Replay : Back | titre et infos | actions */
 .viewer-head { padding-top: var(--sp-md); padding-bottom: var(--sp-md); }
 .viewer-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-sm); min-width: 0; }
-.viewer-title h1 { font-size: var(--fs-heading); line-height: 24px; letter-spacing: -.2px; }
+.viewer-title h1 { font-size: var(--fs-heading); line-height: 24px; letter-spacing: -.2px; font-weight: 700; }
 .back-btn { align-self: center; height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--sp-sm); border: 0; background: transparent; color: var(--muted); }
 .back-btn:hover { background: var(--surface-container); color: var(--text); }
 .back-btn svg { width: 16px; height: 16px; }

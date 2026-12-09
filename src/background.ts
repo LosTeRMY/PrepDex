@@ -6,24 +6,32 @@
 //   disparaît du roomlist      -> "ended", on cherche le replay
 //   replay trouvé              -> "saved"  /  pas trouvé après les relances -> "missing"
 
-import { SERVER_URL, CLIENT_URL, formatOf, replayIdOf } from "./lib/protocol";
+import {
+  SERVER_URL,
+  CLIENT_URL,
+  formatOf,
+  replayIdOf,
+  toID,
+} from "./lib/protocol";
 import { fetchReplay } from "./lib/replay";
 import {
   getMatch,
   saveMatch,
-  clearMatches,
   allMatches,
   deleteMatch,
   libraryChanged,
   fixStoredTeams,
+  allGroups,
 } from "./lib/db";
 import { DEFAULT_SETTINGS, getSettings, type Status } from "./shared/settings";
+import { FOLLOWED_KEY, getList } from "./shared/players";
 
 const POLL_MS = 10_000;
 const TIMEOUT_MS = 8_000;
 const FRESH_MS = 90_000; // au-delà, on a pu rater des choses : pas de notification au réveil
 const RETRY_DELAYS = [5, 15, 30, 60, 120, 300].map((s) => s * 1000);
 const LOG_MAX = 200;
+const ROOMLIST_MAX = 100; // le serveur ne renvoie que les 100 derniers combats d'une liste
 
 // Infos d'une room dans la réponse roomlist.
 type RoomInfo = { p1?: string; p2?: string };
@@ -127,7 +135,7 @@ function cancelWaiter(reason: string) {
   waiter = null;
 }
 
-// Une requête à la fois : les réponses du serveur ne disent pas à quel tier elles correspondent.
+// Une requête à la fois : les réponses du serveur ne disent pas à quelle liste (tier) elles correspondent.
 // Sans réponse à temps, on ferme la connexion (reconnexion 5 s plus tard) : une réponse tardive
 // serait sinon prise pour celle du tier suivant, qui paraîtrait vide et verrait ses matchs « terminés ».
 function queryRoomlist(tier: string): Promise<Record<string, RoomInfo>> {
@@ -155,19 +163,52 @@ function poll() {
 
     const seen = new Map<string, RoomInfo>(); // roomid -> {p1, p2}
     const checked = new Set<string>(); // tiers dont on a bien reçu la liste
-    if (ws?.readyState === WebSocket.OPEN) {
-      for (const tier of settings.tiers) {
-        if (ws?.readyState !== WebSocket.OPEN) break; // connexion fermée (délai dépassé)
-        try {
-          for (const [roomid, info] of Object.entries(
-            await queryRoomlist(tier),
-          )) {
-            if (formatOf(roomid) === tier) seen.set(roomid, info);
-          }
-          checked.add(tier);
-        } catch (e) {
-          log("roomlist", tier, ":", (e as Error).message);
+    // Joueurs suivis (cloche) : leurs matchs dans tous les tiers
+    const followed = new Set(await getList(FOLLOWED_KEY));
+    // Regroupements : un compte suivi fait suivre tous les comptes de son joueur (même liés après la cloche)
+    if (followed.size)
+      for (const g of await allGroups())
+        if (g.accounts.some((a) => followed.has(a)))
+          for (const a of g.accounts) followed.add(a);
+    let allChecked = false; // liste de tous les combats bien reçue et complète
+    // Une seule requête : la liste de tous les combats, triée ici (tiers suivis + joueurs suivis).
+    if (
+      ws?.readyState === WebSocket.OPEN &&
+      (settings.tiers.length || followed.size)
+    ) {
+      try {
+        const rooms = Object.entries(await queryRoomlist(""));
+        for (const [roomid, info] of rooms) {
+          const format = formatOf(roomid);
+          if (
+            format &&
+            (settings.tiers.includes(format) ||
+              followed.has(toID(info.p1 ?? "")) ||
+              followed.has(toID(info.p2 ?? "")))
+          )
+            seen.set(roomid, info);
         }
+        if (rooms.length < ROOMLIST_MAX) {
+          allChecked = true;
+          for (const tier of settings.tiers) checked.add(tier);
+        } else {
+          // Liste pleine (100 combats, très rare) : peut-être tronquée, on redemande tier par tier
+          log("roomlist (all) full: asking each tier");
+          for (const tier of settings.tiers) {
+            if (ws?.readyState !== WebSocket.OPEN) break; // connexion fermée (délai dépassé)
+            try {
+              for (const [roomid, info] of Object.entries(
+                await queryRoomlist(tier),
+              ))
+                if (formatOf(roomid) === tier) seen.set(roomid, info);
+              checked.add(tier);
+            } catch (e) {
+              log("roomlist", tier, ":", (e as Error).message);
+            }
+          }
+        }
+      } catch (e) {
+        log("roomlist :", (e as Error).message);
       }
     }
 
@@ -191,10 +232,12 @@ function poll() {
       changed = true;
     }
 
-    // Matchs terminés : absents d'une liste bien reçue, ou tier retiré des réglages
+    // Matchs terminés : absents d'une liste bien reçue, ou tier retiré des réglages (et plus de joueur suivi)
     for (const [roomid, format] of Object.entries(state.live)) {
       if (seen.has(roomid)) continue;
       if (settings.tiers.includes(format) && !checked.has(format)) continue; // liste non reçue : on attend
+      if (!settings.tiers.includes(format) && followed.size && !allChecked)
+        continue; // match d'un joueur suivi : liste de tous les combats non reçue
       delete state.live[roomid];
       state.pending.push({ roomid, attempt: 0, next: now + RETRY_DELAYS[0] });
       await saveMatch(roomid, { status: "ended" });
@@ -202,7 +245,7 @@ function poll() {
       changed = true;
     }
 
-    if (checked.size) state.lastPollAt = now;
+    if (checked.size || allChecked) state.lastPollAt = now;
     // Mise en pause pendant ce sondage : on garde les replays en attente pour la reprise.
     const stillEnabled = (await getSettings()).enabled;
     if (stillEnabled && (await fetchPendingReplays(state))) changed = true;
@@ -302,10 +345,10 @@ function purgeTrash() {
 
 // ---------- cycle de vie ----------
 async function ensureRunning() {
-  const { enabled, tiers } = await getSettings();
+  const { enabled } = await getSettings();
   if (!enabled) return pause();
-  if (tiers.length) connect();
-  else poll(); // rien à surveiller, mais on termine les replays en attente
+  // Online = toujours connecté, même sans tier ni joueur suivi (rien n'est alors enregistré)
+  connect();
 }
 
 // Surveillance désactivée : on se déconnecte et on ne fait plus rien.
@@ -339,14 +382,7 @@ chrome.alarms.onAlarm.addListener(ensureRunning);
 chrome.runtime.onStartup.addListener(ensureRunning);
 chrome.runtime.onStartup.addListener(purgeTrash);
 
-chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
-  // Les versions 1.0.0 / 1.0.1 se connectaient au serveur principal : on repart de zéro.
-  if (reason === "update" && /^1\.0\.[01]$/.test(previousVersion ?? "")) {
-    await clearMatches();
-    await chrome.storage.local.remove(["state", "lastGoodUrl"]);
-    libraryChanged();
-    log(`updated from ${previousVersion}: library cleared`);
-  }
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   // Équipes enregistrées par une version précédente : noms corrigés (ex. Ogerpon compté deux fois)
   if (reason === "update") {
     const n = await fixStoredTeams();
@@ -366,7 +402,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
 chrome.storage.onChanged.addListener((changes) => {
   if ((changes.log?.newValue as string[] | undefined)?.length === 0)
     logBuf = [];
-  if (changes.settings) ensureRunning();
+  if (changes.settings || changes[FOLLOWED_KEY]) ensureRunning();
 });
 
 // Bibliothèque : une seule fenêtre dédiée. Ouverte en 1345 × 757 (16:9) (taille maximum) ; la bibliothèque

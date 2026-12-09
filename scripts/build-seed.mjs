@@ -2,7 +2,8 @@
 // Smogon déjà lus, pour que la première recherche d'un utilisateur ne relise pas tout depuis 2022.
 //
 // Mise à jour : dans l'extension, From tournaments, une recherche From 2022 To <année en cours> par tier,
-// puis « Export (JSON) » dans docs/ (tournaments-gen1ou.json … tournaments-gen9ou.json) ; ensuite
+// puis « Export (JSON) » dans docs/ (tournaments-gen1ou.json … tournaments-gen9ou.json, tournaments-gen9ubers.json…
+// tournaments-gen9lc.json) ; ensuite
 // `npm run seed`. La mémoire étant commune à tous les tiers, le dernier export contient tout ;
 // la date de la base est celle du plus ancien export (ce qui a bougé depuis sera relu).
 
@@ -16,15 +17,20 @@ const THREADS = "https://www.smogon.com/forums/threads/";
 
 const files = fs
   .readdirSync(DOCS)
-  .filter((f) => /^tournaments-gen\dou\.json$/.test(f))
+  .filter((f) => /^tournaments-gen\d[a-z]+\.json$/.test(f))
   .map((f) => ({ f, mtime: fs.statSync(path.join(DOCS, f)).mtimeMs }));
-if (files.length < 9) {
-  console.error(`Il faut les 9 exports dans ${DOCS}/ (trouvés : ${files.length}).`);
+// 9 OU (RBY à SV) + 6 tiers SV (Ubers, UU, RU, NU, PU, LC)
+if (files.length < 15) {
+  console.error(
+    `Il faut les 15 exports dans ${DOCS}/ (trouvés : ${files.length}).`,
+  );
   process.exit(1);
 }
 const latest = files.reduce((a, b) => (b.mtime > a.mtime ? b : a));
 const asOf = Math.floor(Math.min(...files.map((x) => x.mtime)));
-const { cache } = JSON.parse(fs.readFileSync(path.join(DOCS, latest.f), "utf8"));
+const { cache } = JSON.parse(
+  fs.readFileSync(path.join(DOCS, latest.f), "utf8"),
+);
 
 const sec = (ms) => (ms ? Math.round(ms / 1000) : 0);
 const threads = Object.values(cache).map((t) => [

@@ -2,6 +2,7 @@
 // Grisé pendant la requête et quand la surveillance est en pause.
 
 import { useState } from "react";
+import { RefreshIcon } from "../library/icons";
 
 export default function RefreshButton({ disabled }: { disabled: boolean }) {
   const [busy, setBusy] = useState(false); // état local : true pendant la requête
@@ -22,6 +23,7 @@ export default function RefreshButton({ disabled }: { disabled: boolean }) {
       title="Query the server now"
       disabled={disabled || busy}
       onClick={refresh}>
+      <RefreshIcon />
       Refresh
     </button>
   );

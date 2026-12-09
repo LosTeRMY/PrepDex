@@ -6,7 +6,8 @@
 // menu ⋯ toujours visible (all : Edit event, Copy link, Delete). Onglet Teams (player) : clic sur la ligne.
 // Match en cours : pastille « live » (Showdown). La case coche la ligne ; un nom de joueur ouvre sa page.
 
-import type { MouseEvent } from "react";
+import { useContext, type MouseEvent } from "react";
+import { NameContext } from "./names";
 import { CLIENT_URL, toID } from "../lib/protocol";
 import type { Match } from "../lib/types";
 import {
@@ -53,6 +54,10 @@ export default function MatchRow({
   onSelectPlayer,
   events,
 }: Props) {
+  // Nom principal du compte (regroupement) ; le pseudo réel du match au survol
+  const nameOf = useContext(NameContext);
+  const playedAs = (name: string) =>
+    nameOf(name) !== name ? `${nameOf(name)} (played as ${name})` : undefined;
   function open() {
     if (m.status === "live") window.open(`${CLIENT_URL}/${m.roomid}`, "_blank");
     else if (canOpen(m)) onOpen(m);
@@ -69,7 +74,7 @@ export default function MatchRow({
     </td>
   );
   const dateCell = (
-    <td className="num">
+    <td className="num date-cell">
       {m.startedAt ? (
         <>
           {fmtDay.format(m.startedAt)}{" "}
@@ -81,7 +86,7 @@ export default function MatchRow({
     </td>
   );
   const tierCell = (
-    <td>
+    <td className="tier-cell">
       <span className="tier">{m.format || "?"}</span>
     </td>
   );
@@ -134,11 +139,12 @@ export default function MatchRow({
     <button
       type="button"
       className={"plink" + (extra ? " " + extra : "")}
+      title={playedAs(name)}
       onClick={(e) => {
         stop(e);
         onSelectPlayer(toID(name));
       }}>
-      {name}
+      {nameOf(name)}
     </button>
   );
 
@@ -148,8 +154,12 @@ export default function MatchRow({
         {checkCell}
         {dateCell}
         {tierCell}
-        <td>{m.p1 || "?"}</td>
-        <td>{m.p2 || "?"}</td>
+        <td className="player-cell" title={m.p1 ? playedAs(m.p1) : undefined}>
+          {m.p1 ? nameOf(m.p1) : "?"}
+        </td>
+        <td className="player-cell" title={m.p2 ? playedAs(m.p2) : undefined}>
+          {m.p2 ? nameOf(m.p2) : "?"}
+        </td>
         {eventCell}
         {statusCell}
       </tr>
@@ -172,7 +182,7 @@ export default function MatchRow({
         </td>
         <td
           className="opp-event"
-          title={`vs ${opp ?? "?"}${m.event ? ` · ${m.event}` : ""}`}>
+          title={`vs ${opp ? (playedAs(opp) ?? opp) : "?"}${m.event ? ` · ${m.event}` : ""}`}>
           vs {opp ? playerButton(opp) : "?"}
           {m.event && <span className="meta"> · {m.event}</span>}
         </td>

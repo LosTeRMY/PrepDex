@@ -83,7 +83,6 @@ export const getMatch = (roomid: string) =>
   tx("readonly", (s) => reqP(s.get(roomid) as IDBRequest<Match | undefined>));
 export const allMatches = () =>
   tx("readonly", (s) => reqP(s.getAll() as IDBRequest<Match[]>));
-export const clearMatches = () => tx("readwrite", (s) => reqP(s.clear()));
 export const deleteMatch = (roomid: string) =>
   tx("readwrite", (s) => reqP(s.delete(roomid)));
 

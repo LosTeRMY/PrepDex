@@ -289,7 +289,7 @@ export default function WhatsNew(props: Props) {
           {!settings.tiers.length
             ? "No tier followed yet: add one in the popup."
             : !tiers.length
-              ? "None of the tiers you follow (popup) can be checked: only the OU tiers, RBY to SV."
+              ? "None of the tiers you follow (popup) can be checked: only OU (RBY to SV) and SV Ubers, UU, RU, NU, PU, LC."
               : check
                 ? `No tournament active in the last 14 days (${check.tiers.join(", ")}).`
                 : `Click Update to find the tournaments with activity in the last 14 days (${tiers.join(", ")}).`}
@@ -311,11 +311,11 @@ export default function WhatsNew(props: Props) {
         {link}
       </div>
       {fresh.length > 0 ? (
-        <table>
+        <table className="matches">
           <thead>
             <tr>
               <th>Date</th>
-              <th>Tier</th>
+              <th className="tier-cell">Tier</th>
               <th>Player 1</th>
               <th>Player 2</th>
               <th>Event</th>

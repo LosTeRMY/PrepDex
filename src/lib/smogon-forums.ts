@@ -1,4 +1,4 @@
-// Recherche des topics de tournois sur le forum Smogon, pour l'OU de chaque génération :
+// Recherche des topics de tournois sur le forum Smogon, pour l'OU de chaque génération et les tiers SV :
 // - sources : sous-forums (et filtres d'étiquette) où se jouent les tournois, communes ou propres à une génération ;
 // - lecture d'une page de liste de sujets (titre, dates, nombre de réponses) ;
 // - tri par le titre (autres générations, autres tiers, topics sans replays) ;
@@ -52,8 +52,8 @@ const COMMON: ForumSource[] = [
   language("Hindi", 1039), // HPL
 ];
 
-// Sources des générations récentes (ORAS à SV) : circuits officiels et OverUsed (OUPL, toutes générations).
-const RECENT: ForumSource[] = [
+// Circuits officiels des générations récentes (ORAS à SV), tous tiers.
+const OFFICIAL: ForumSource[] = [
   forum("Smogon Masters", "/forums/forums/smogon-masters.864/"),
   forum("Smogon Tour", "/forums/forums/smogon-tour.49/"),
   forum(
@@ -68,6 +68,12 @@ const RECENT: ForumSource[] = [
     "Official Smogon Tournament",
     "/forums/forums/official-smogon-tournament.463/",
   ),
+];
+
+// Sources des générations récentes (ORAS à SV) en OU : circuits officiels, circuits OU et OverUsed
+// (OUPL, toutes générations).
+const RECENT: ForumSource[] = [
+  ...OFFICIAL,
   forum("Smogon Metagames Circuits (OU)", "/forums/forums/474/", {
     query: "?prefix_id=408",
   }),
@@ -104,6 +110,29 @@ const oldGen = (
   })),
 ];
 
+// Sources d'un tier SV autre que l'OU (repérage de décembre 2026, contrôlé avec Replay Bank) : son étiquette
+// dans les circuits Smogon Metagames (toutes générations), l'étiquette Tournament (182) de son forum,
+// son archive, et les circuits officiels.
+const SV = /\b(SV|Gen ?9|Gen ?IX)\b/i;
+const svTier = (
+  name: string,
+  circuitPrefix: number,
+  forumPath: string,
+  archive: ForumSource,
+): TierInfo => ({
+  tier: `gen9${name.toLowerCase()}`,
+  label: `SV ${name}`,
+  gen: SV,
+  sources: [
+    forum(`Smogon Metagames Circuits (${name})`, "/forums/forums/474/", {
+      query: `?prefix_id=${circuitPrefix}`,
+    }),
+    forum(`${name} forum`, forumPath, { query: "?prefix_id=182" }),
+    archive,
+    ...OFFICIAL,
+  ],
+});
+
 export interface TierInfo {
   tier: string; // format des replays, ex. "gen4ou"
   label: string; // nom affiché, ex. "DPP OU"
@@ -117,11 +146,56 @@ export const TIERS: TierInfo[] = [
   {
     tier: "gen9ou",
     label: "SV OU",
-    gen: /\b(SV|Gen ?9|Gen ?IX)\b/i,
+    gen: SV,
     sources: [],
     recent: true,
     formats: ["gen9predlcou", "gen9dlc1ou"], // SV OU avant / pendant le 1er DLC
   },
+  svTier(
+    "Ubers",
+    409,
+    "/forums/forums/ubers.727/",
+    forum("Gen 9 Ubers Archive", "/forums/forums/gen-9-ubers-archive.1053/", {
+      query: "?prefix_id=182",
+    }),
+  ),
+  svTier(
+    "UU",
+    410,
+    "/forums/forums/underused.752/",
+    forum("Gen 9 UU Archive", "/forums/forums/gen-9-uu-archive.812/", {
+      query: "?prefix_id=182",
+    }),
+  ),
+  // RU et PU : tournois archivés dans un forum à part, sans étiquette
+  svTier(
+    "RU",
+    411,
+    "/forums/forums/rarelyused.771/",
+    forum("RU Tournaments Archive", "/forums/forums/tournaments-archive.940/"),
+  ),
+  svTier(
+    "NU",
+    412,
+    "/forums/forums/neverused.787/",
+    forum("NU Archive", "/forums/forums/nu-archive.849/", {
+      query: "?prefix_id=182",
+    }),
+  ),
+  svTier(
+    "PU",
+    413,
+    "/forums/forums/pu.814/",
+    forum("PU Tournament Archive", "/forums/forums/tournament-archive.913/"),
+  ),
+  svTier(
+    "LC",
+    414,
+    "/forums/forums/little-cup.728/",
+    forum("SV LC Archive", "/forums/forums/sv-lc-archive.942/", {
+      query: "?prefix_id=182",
+    }),
+  ),
   {
     tier: "gen8ou",
     label: "SS OU",
@@ -293,9 +367,23 @@ export function parseForumPage(
 // Topics sans replays : inscriptions, annonces, discussions…
 const NO_REPLAYS =
   /\b(sign-?ups?|registration|hype|hall of fame|schedule|discussion|auction|draft(?:ing)?|managers?|nominations?|voting|predictions?|power rankings?|rules|announcement|banter|staff|team ?lists?|rosters?|player list|trade|bracket reveal|introduction|introducing|commencement|administrative|quiz|guide)\b/i;
-// Autres tiers que l'OU (le topic d'un tournoi par équipes, sans tier dans le titre, reste)
-const OTHER_TIER =
-  /\b(UU|NU|RU|PU|ZU|LC|Little Cup|Ubers|Doubles|VGC|1v1|2v2|Monotype|Randoms?|Random Battle|Lower Tiers?|Draft League)\b/i;
+// Tiers nommés dans un titre, sigles des ligues compris (« UUPL XIV », « LCWC V ») ; le topic d'un tournoi
+// par équipes, sans tier dans le titre, reste. Clé = format sans la génération (« gen9uu » -> « uu »).
+const TIER_NAMES: Record<string, RegExp> = {
+  ou: /\bOU\b/i,
+  ubers: /\b(Ubers?|UPL)\b/i,
+  uu: /\b(UU|UUPL|UUCL|UnderUsed)\b/i,
+  ru: /\b(RU|RUPL|RUCL|RUGL|RarelyUsed)\b/i,
+  nu: /\b(NU|NUPL|NUCL|NeverUsed)\b/i,
+  pu: /\b(PU|PUPL|PUWC)\b/i,
+  lc: /\b(LC|Little Cup|LCPL|LCWC|LCBC|LCCL|LCSL)\b/i,
+};
+// Tiers jamais cherchés
+const UNHANDLED =
+  /\b(ZU|Doubles|VGC|1v1|2v2|Monotype|Randoms?|Random Battle|Draft League)\b/i;
+// « Lower Tiers World Cup » : tournoi de RU, NU, PU et LC
+const LOWER_TIERS = /\bLow(?:er)? Tiers?\b/i;
+const LOW = ["ru", "nu", "pu", "lc"];
 // L'étiquette du topic est-elle gardée par sa source ?
 export function keepLabel(src: ForumSource, t: ForumThread): boolean {
   return (
@@ -304,7 +392,7 @@ export function keepLabel(src: ForumSource, t: ForumThread): boolean {
   );
 }
 
-// Ce topic peut-il contenir des replays OU du tier demandé ?
+// Ce topic peut-il contenir des replays du tier demandé ?
 export function isCandidate(
   title: string,
   multiGen: boolean,
@@ -315,7 +403,16 @@ export function isCandidate(
     return false;
   // « Usage Statistics » seul : pas de replays ; « Replays and Usage » : oui
   if (/\busage\b/i.test(title) && !/replay/i.test(title)) return false;
-  if (OTHER_TIER.test(title) && !/\bOU\b/i.test(title)) return false;
+  // Titre qui ne nomme qu'un autre tier
+  const key = tier.replace(/^gen\d/, "");
+  const ownTier = TIER_NAMES[key] ?? TIER_NAMES.ou;
+  const lower = LOWER_TIERS.test(title);
+  const otherTier =
+    UNHANDLED.test(title) ||
+    (lower && !LOW.includes(key)) ||
+    Object.values(TIER_NAMES).some((r) => r !== ownTier && r.test(title));
+  const named = ownTier.test(title) || (lower && LOW.includes(key));
+  if (otherTier && !named) return false;
   // Forum de toutes générations : un titre qui ne nomme qu'une autre génération est écarté
   if (multiGen) {
     const own = tierInfo(tier).gen;
@@ -375,6 +472,11 @@ const GAP = 120 * 24 * 3600 * 1000; // au-delà, même nom = autre édition (ex.
 // Regroupe les topics par tournoi. Dans un forum de toutes générations, si le tournoi a un topic
 // « Replays », on ne garde que lui (il reprend les parties de toutes les semaines) ; les autres
 // topics sont mis de côté dans « others », pour le cas où le topic Replays serait incomplet.
+// Topic des replays d'un tournoi (« SPL XVII - Replays ») ; pas un round qui les exige
+// (« Round 4 (Replays Required) », « [REPLAYS MANDATORY] »)
+const isReplayTopic = (title: string) =>
+  /replay/i.test(title) && !/replays? (required|mandatory)/i.test(title);
+
 export function groupThreads<T extends ForumThread & { multiGen: boolean }>(
   threads: T[],
 ): TournamentGroup<T>[] {
@@ -395,7 +497,7 @@ export function groupThreads<T extends ForumThread & { multiGen: boolean }>(
       const name = tournamentName(cur[0].title);
       const year = new Date(cur[cur.length - 1].startedAt).getFullYear();
       const replayThreads = cur.filter(
-        (t) => t.multiGen && /replay/i.test(t.title),
+        (t) => t.multiGen && isReplayTopic(t.title),
       );
       groups.push({
         key: `${k}-${cur[0].id}`,

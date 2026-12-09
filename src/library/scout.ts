@@ -85,6 +85,7 @@ export function searchTeams(
   accounts: string[],
   query: string,
   result: "" | "win" | "loss",
+  nameOf: (name: string) => string = (name) => name, // nom principal (regroupement) : trouvé aussi
 ): Match[] {
   const q = query.trim().toLowerCase();
   if (!q && !result) return list;
@@ -92,7 +93,12 @@ export function searchTeams(
     if (result && resultFor(m, accounts).cls !== result) return false;
     if (!q) return true;
     const opp = accounts.includes(toID(m.p1)) ? m.p2 : m.p1;
-    const hay = [opp, m.event, ...(teamOf(m, accounts)?.species ?? [])]
+    const hay = [
+      opp,
+      opp && nameOf(opp),
+      m.event,
+      ...(teamOf(m, accounts)?.species ?? []),
+    ]
       .join(" ")
       .toLowerCase();
     return hay.includes(q);

@@ -1,4 +1,4 @@
-// Onglet « From tournaments » de Add replays : recherche des tournois d'un tier (OU de chaque génération)
+// Onglet « From tournaments » de Add replays : recherche des tournois d'un tier (OU de chaque génération, autres tiers SV)
 // sur le forum Smogon, sur une plage d'années, puis liste par tournoi à cocher.
 // Les tournois où il manque des replays sont en tête et cochés ; ceux déjà dans la bibliothèque, en bas et décochés. Chaque tournoi est ajouté sous son propre nom d'événement
 // (le nom du tournoi, modifiable). L'ajout lui-même (bouton Add, bilan) est fait par AddReplayDialog.
@@ -227,7 +227,7 @@ export default function TournamentSearch({
       {!result && (
         <p className="meta">
           {online
-            ? `Includes ${now}: checks the Smogon tournament forums for new topics (a few seconds to a minute).`
+            ? `Includes ${now}: checks the Smogon tournament forums for new threads (a few seconds to a minute).`
             : "Past years only: instant, from the tournaments already known."}
         </p>
       )}
@@ -259,7 +259,7 @@ export default function TournamentSearch({
             </p>
             {result.failed > 0 && (
               <p className="meta">
-                {result.failed} topics could not be read (retried at the next
+                {result.failed} threads could not be read (retried at the next
                 search).
               </p>
             )}
@@ -370,8 +370,8 @@ export default function TournamentSearch({
                           type="button"
                           className="linkbtn"
                           onClick={() => setOpen(toggle(open, g.key))}
-                          title="Show the topics">
-                          {isOpen ? "▾" : "▸"} {g.threads.length} topic
+                          title="Show the threads">
+                          {isOpen ? "▾" : "▸"} {g.threads.length} thread
                           {g.threads.length > 1 ? "s" : ""}
                         </button>
                       </div>

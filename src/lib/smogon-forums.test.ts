@@ -153,6 +153,30 @@ describe("isCandidate", () => {
     ["Gen 5 OU Tournament - Round 2", true, "gen6ou", false],
     ["OUPL X - Week 7", true, "gen7ou", true],
     ["SPL XVII - Replays and Usage Stats", true, "gen9ou", true],
+    // Tiers SV autres que l'OU
+    ["UUPL XIV - Week 3", true, "gen9uu", true],
+    ["UUPL XIV - Week 3", true, "gen9ou", false],
+    ["GSC Ubers Cup - Round 2", true, "gen9ubers", false],
+    ["Ubers Last Chance 2026 - Round 1", true, "gen9ubers", true],
+    ["SV OU Seasonal - Round 3", true, "gen9ubers", false],
+    ["SCL VI - UU Discussion", true, "gen9uu", false],
+    ["SCL VI - Replays", true, "gen9lc", true],
+    ["LCWC V - Week 2", true, "gen9lc", true],
+    ["Little Cup Ladder Tournament 2026 Play-offs", true, "gen9lc", true],
+    ["NeverUsed Ladder Tour XI - Playoffs Round 1", true, "gen9nu", true],
+    ["RUGL I - Replays and Usage Statistics", true, "gen9ru", true],
+    ["PUPL XII - Replays and Usage Stats", true, "gen9pu", true],
+    ["PUPL XII - Replays and Usage Stats", true, "gen9nu", false],
+    ["Low Tiers WC 2025 - Week 1", true, "gen9pu", true],
+    [
+      "Lower Tiers World Cup - Finals [ Won by US South ]",
+      true,
+      "gen9nu",
+      true,
+    ],
+    ["Lower Tiers World Cup - Semifinals", true, "gen9lc", true],
+    ["Lower Tiers World Cup - Semifinals", true, "gen9ou", false],
+    ["Lower Tiers World Cup - Semifinals", true, "gen9uu", false],
   ])("%s (%s, %s)", (title, multiGen, tier, ok) =>
     expect(isCandidate(title, multiGen, tier)).toBe(ok),
   );
@@ -168,6 +192,16 @@ describe("sourcesOf", () => {
     expect(names("gen6ou")).toContain("OverUsed");
     expect(names("gen9ou")).not.toContain("Old Gen Circuits (DPP)");
     expect(names("gen9ou")).toContain("Spanish forum");
+  });
+  it("tiers SV : leurs sources et les circuits officiels, pas celles de l'OU", () => {
+    expect(names("gen9uu")).toContain("Smogon Metagames Circuits (UU)");
+    expect(names("gen9uu")).toContain("UU forum");
+    expect(names("gen9uu")).toContain("Smogon Champions League");
+    expect(names("gen9uu")).toContain("World Cup of Pokémon");
+    expect(names("gen9uu")).not.toContain("OverUsed");
+    expect(names("gen9uu")).not.toContain("Smogon Metagames Circuits (OU)");
+    expect(names("gen9pu")).toContain("PU Tournament Archive");
+    expect(new Set(names("gen9lc")).size).toBe(names("gen9lc").length);
   });
 });
 
@@ -201,6 +235,18 @@ describe("groupThreads", () => {
     // Topic de semaine mis de côté, pour le cas où le topic Replays serait incomplet
     expect(groups[1].others.map((x) => x.id)).toEqual([4]);
     expect(groups[0].others).toEqual([]);
+  });
+  it("un round « Replays Required » n'est pas le topic Replays du tournoi", () => {
+    const groups = groupThreads([
+      t(1, "UU Masters VIII - Round 4 (Replays Required)", 1, true),
+      t(2, "UU Masters VIII - Round 10", 30, true),
+      t(3, "UU Masters VII - Round 1 [REPLAYS MANDATORY]", -200, true),
+      t(4, "UU Masters VII - Round 2", -190, true),
+    ]);
+    expect(groups.map((g) => g.threads.map((x) => x.id))).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
   });
 });
 

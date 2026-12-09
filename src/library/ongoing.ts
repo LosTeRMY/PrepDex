@@ -4,7 +4,7 @@
 // vérification suivante.
 
 import { TIERS } from "../lib/smogon-forums";
-import { scanTournaments } from "./tournaments";
+import { scanTournaments, type ListMemo } from "./tournaments";
 
 export const ONGOING_KEY = "ongoing";
 // Dernière mise à jour automatique tentée (réussie ou non) : au plus une par 24 h
@@ -45,9 +45,12 @@ export async function checkOngoing(
   const from = new Date(now - 90 * 24 * 3600 * 1000).getFullYear();
   const to = new Date(now).getFullYear();
   const items: OngoingTournament[] = [];
+  const lists: ListMemo = new Map(); // chaque source lue une seule fois pour tous les tiers
   for (const tier of checkableTiers(tiers)) {
-    const r = await scanTournaments({ tier, from, to }, (text) =>
-      onProgress(`${tier} · ${text}`),
+    const r = await scanTournaments(
+      { tier, from, to },
+      (text) => onProgress(`${tier} · ${text}`),
+      lists,
     );
     for (const g of r.groups) {
       const threads = g.threads.map((t) => t.thread);

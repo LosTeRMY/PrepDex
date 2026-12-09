@@ -29,8 +29,9 @@ const KEY = "smogonThreads";
 const PARALLEL = 3; // topics ouverts en même temps
 const MAX_PAGES = 40; // garde-fou par source
 const INCOMPLETE = 0.4; // topic « Replays » : moins de 0,4 replay par réponse des topics de semaine = incomplet
-// Tournois importants toujours lus en entier (tous leurs topics, même si le topic « Replays » paraît complet)
-const READ_ALL = /^(Official Smogon Tournament|OST)\b/i;
+// Tournois importants toujours lus en entier (tous leurs topics, même si le topic « Replays » paraît complet) ;
+// LCWC : topic « Replays » qui paraît complet mais en oublie (LCWC IV : 30 replays LC, vu avec Replay Bank)
+const READ_ALL = /^(Official Smogon Tournament|OST|LCWC)\b/i;
 const MAX_REPLIES = 1500; // au-delà (≈ 75 pages), ce n'est pas un topic de tournoi : on ne l'ouvre pas
 
 export interface CachedThread extends ForumThread {
@@ -198,10 +199,18 @@ async function listSource(
   };
 }
 
+// Listes de sujets déjà lues pendant une même vérification de plusieurs tiers (What's new) : une source
+// commune (SPL, WCoP…) n'est lue qu'une fois. Gardé en mémoire seulement le temps de la vérification.
+export type ListMemo = Map<
+  string,
+  { threads: ForumThread[]; pages: number; complete: boolean; at: number }
+>;
+
 // Tournois commencés de l'année « from » à l'année « to » comprises.
 export async function scanTournaments(
   opts: { tier: string; from: number; to: number },
   onProgress: (text: string) => void,
+  lists?: ListMemo,
 ): Promise<ScanResult> {
   const cutoff = new Date(opts.from, 0, 1).getTime();
   const online = opts.to >= new Date().getFullYear();
@@ -231,11 +240,18 @@ export async function scanTournaments(
     // Un jour de tolérance : « cutoff » est minuit à l'heure locale, la base livrée part de minuit UTC
     const known = !!cov && cov.from <= cutoff + DAY;
     const until = known ? Math.max(cutoff, cov.at - MARGIN) : cutoff;
-    const startedAt = Date.now();
+    let startedAt = Date.now();
+    // Déjà lue pour un autre tier de la même vérification : elle remonte au moins jusqu'à « until »
+    // (sa lecture a avancé la couverture à ce moment-là)
+    const memo = lists?.get(src.name);
     try {
-      ({ threads, pages, complete } = await listSource(src, until, (p) =>
-        onProgress(`Reading the list of ${src.name}… page ${p}`),
-      ));
+      if (memo) ({ threads, pages, complete, at: startedAt } = memo);
+      else {
+        ({ threads, pages, complete } = await listSource(src, until, (p) =>
+          onProgress(`Reading the list of ${src.name}… page ${p}`),
+        ));
+        lists?.set(src.name, { threads, pages, complete, at: startedAt });
+      }
     } catch (e) {
       if (e instanceof SmogonCheckError) throw e;
       sources.push({
@@ -340,7 +356,7 @@ export async function scanTournaments(
       await saveCache(cache); // en cas d'arrêt, ce qui a été lu est gardé
     }
   };
-  await read(groups.flatMap((g) => g.threads).filter(stale), "Reading topics");
+  await read(groups.flatMap((g) => g.threads).filter(stale), "Reading threads");
 
   // 3b. Topic « Replays » incomplet (peu de replays, tous formats, au regard des réponses des
   // topics de semaine) : on lit aussi les topics de semaine de ce tournoi. Rare (≈ 8 tournois en SV).
@@ -354,7 +370,7 @@ export async function scanTournaments(
   for (const g of incomplete) g.threads.push(...g.others);
   await read(
     incomplete.flatMap((g) => g.others).filter(stale),
-    "Completing incomplete replay topics",
+    "Completing incomplete replay threads",
   );
 
   // 4. Replays du tier, par tournoi ; les tournois sans replay du tier disparaissent

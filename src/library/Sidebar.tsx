@@ -1,18 +1,20 @@
-// Barre latérale : marque et thème ; What's new ; All matches et Trash ; joueurs (recherche, tri) ; Export / Import.
+// Barre latérale : marque et thème ; What's new ; All matches et Trash ; joueurs (recherche, tri) ; Settings en pied.
 // memo : redessinée seulement si ses props changent (pas à chaque changement de page).
 
-import { memo, type ChangeEvent } from "react";
-import type { Match, Player } from "../lib/types";
-import { exportLibrary, importLibrary } from "./actions";
+import { memo } from "react";
+import type { Player } from "../lib/types";
 import { filterPlayers, type PlayerSort } from "./data";
 import {
   InboxIcon,
   LibraryIcon,
   SearchIcon,
+  SettingsIcon,
   SortIcon,
   TrashIcon,
 } from "./icons";
 import PlayerRow from "./PlayerRow";
+import { useStorage } from "../shared/storage";
+import { FAVORITES_KEY, hasAny } from "../shared/players";
 import ThemeButton from "./ThemeButton";
 
 // Tri des joueurs : un clic passe au suivant
@@ -22,13 +24,13 @@ const SORTS: { value: PlayerSort; label: string }[] = [
 ];
 
 interface Props {
-  matches: Match[]; // pour l'import (doublons)
   players: Player[];
   search: string;
   sort: PlayerSort;
   selected: string | null; // joueur sélectionné
   inTrash: boolean;
   home: boolean; // écran What's new affiché
+  settings: boolean; // page Settings affichée
   allCount: number;
   trashCount: number;
   onSearch: (q: string) => void;
@@ -36,26 +38,21 @@ interface Props {
   onSelect: (id: string | null) => void; // null = All matches
   onTrash: () => void;
   onHome: () => void;
+  onSettings: () => void;
 }
 
 function Sidebar(props: Props) {
   const { players, search, sort, selected, inTrash, allCount, trashCount } =
     props;
-  const list = filterPlayers(players, search, sort);
+  const favorites = useStorage<string[]>(FAVORITES_KEY, []); // ★ à la place de l'initiale
+  // Favoris en tête, chaque groupe dans l'ordre du tri choisi (sort stable)
+  const list = filterPlayers(players, search, sort).sort(
+    (a, b) =>
+      Number(hasAny(favorites, b.accounts)) -
+      Number(hasAny(favorites, a.accounts)),
+  );
   const i = SORTS.findIndex((s) => s.value === sort);
   const next = SORTS[(i + 1) % SORTS.length];
-
-  async function onImport(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const n = await importLibrary(file, props.matches);
-      alert(`${n} matches imported.`);
-    } catch (err) {
-      alert(`Import failed: ${(err as Error).message}`);
-    }
-    e.target.value = ""; // permet de réimporter le même fichier
-  }
 
   return (
     <aside className="sidebar">
@@ -80,7 +77,9 @@ function Sidebar(props: Props) {
           type="button"
           className={
             "nav-item" +
-            (!props.home && selected === null && !inTrash ? " active" : "")
+            (!props.home && !props.settings && selected === null && !inTrash
+              ? " active"
+              : "")
           }
           onClick={() => props.onSelect(null)}>
           <LibraryIcon />
@@ -125,6 +124,7 @@ function Sidebar(props: Props) {
               <PlayerRow
                 player={p}
                 active={p.id === selected}
+                favorite={hasAny(favorites, p.accounts)}
                 onSelect={props.onSelect}
               />
             </li>
@@ -135,21 +135,15 @@ function Sidebar(props: Props) {
         </ul>
       </section>
 
-      {/* Sauvegarde de la bibliothèque (pas encore de place dans les maquettes) */}
+      {/* Réglages : notifications, joueurs suivis, export / import */}
       <div className="side-foot">
-        <button type="button" className="linkbtn" onClick={exportLibrary}>
-          Export
+        <button
+          type="button"
+          className={"nav-item" + (props.settings ? " active" : "")}
+          onClick={props.onSettings}>
+          <SettingsIcon />
+          <span className="name">Settings</span>
         </button>
-        ·
-        <label className="btn">
-          Import
-          <input
-            type="file"
-            accept="application/json"
-            hidden
-            onChange={onImport}
-          />
-        </label>
       </div>
     </aside>
   );

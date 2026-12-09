@@ -1,7 +1,15 @@
 // Partie droite : titre (joueur / All matches / Trash), filtres, tableau, pagination.
-// Page joueur : onglets Overview · Teams (ce tableau, avec les équipes) · Pokémon usage · Leads (PlayerStats).
+// Page joueur : onglets Overview · Replays (clé « teams » : ce tableau, avec les équipes) · Pokémon usage · Leads (PlayerStats).
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { NameContext } from "./names";
 import { renamePlayer, setDeleted } from "./actions";
 import { toID } from "../lib/protocol";
 import type { Match, Player } from "../lib/types";
@@ -21,7 +29,7 @@ import {
   LayersIcon,
   PieIcon,
   StarIcon,
-  UsersIcon,
+  GamepadIcon,
   LoaderIcon,
   PencilIcon,
   SearchIcon,
@@ -39,6 +47,13 @@ import PokemonPage from "./PokemonPage";
 import { scoutPlayer, searchTeams } from "./scout";
 import { useEnsureTeams } from "./useEnsureTeams";
 import TierEventFilters from "./TierEventFilters";
+import { useStorage } from "../shared/storage";
+import {
+  FAVORITES_KEY,
+  FOLLOWED_KEY,
+  hasAny,
+  setInList,
+} from "../shared/players";
 
 // Après la colonne de la case à cocher
 const HEADS: Record<View, string[]> = {
@@ -49,7 +64,7 @@ const HEADS: Record<View, string[]> = {
 
 const TAB_LABELS: Record<PlayerTab, string> = {
   overview: "Overview",
-  teams: "Teams",
+  teams: "Replays",
   usage: "Pokémon usage",
   leads: "Leads",
 };
@@ -86,13 +101,19 @@ export default function MatchPanel(props: Props) {
   const all = props.list; // liste filtrée par tier / événement (analyses de la page joueur)
   const tableRef = useRef<HTMLDivElement>(null); // pour remonter en haut du tableau au changement de page
   const accounts = view === "player" && player ? player.accounts : null;
+  // Cloche (notifications de ses matchs, tous tiers) et étoile (favori) de la page joueur
+  const followedList = useStorage<string[]>(FOLLOWED_KEY, []);
+  const favoriteList = useStorage<string[]>(FAVORITES_KEY, []);
+  const followed = !!accounts && hasAny(followedList, accounts);
+  const favorite = !!accounts && hasAny(favoriteList, accounts);
 
   // Onglet Teams : recherche (Pokémon, adversaire, événement) et filtre Result, en plus de tier / événement
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<"" | "win" | "loss">("");
+  const nameOf = useContext(NameContext);
   const list = useMemo(
-    () => (accounts ? searchTeams(all, accounts, query, result) : all),
-    [all, accounts, query, result],
+    () => (accounts ? searchTeams(all, accounts, query, result, nameOf) : all),
+    [all, accounts, query, result, nameOf],
   );
   const pg = paginate(list, props.page);
   // Renommage dans le titre : texte en cours (null = pas en cours) et erreur affichée dessous
@@ -300,18 +321,32 @@ export default function MatchPanel(props: Props) {
                     />
                   </div>
                 </div>
-                {/* Pas encore de fonction : emplacements prévus (notifications, favori) */}
+                {/* Cloche : notifier ses matchs (tous tiers) ; étoile : favori (★ dans la liste des joueurs) */}
                 <div className="page-actions">
                   <button
                     type="button"
-                    className="icon-btn"
-                    title="Notifications (coming soon)">
+                    className={"icon-btn" + (followed ? " on" : "")}
+                    aria-pressed={followed}
+                    title={
+                      followed
+                        ? `Stop notifications for ${player.name}`
+                        : `Notify me when ${player.name} starts a match (any tier)`
+                    }
+                    onClick={() =>
+                      setInList(FOLLOWED_KEY, player.accounts, !followed)
+                    }>
                     <BellIcon />
                   </button>
                   <button
                     type="button"
-                    className="icon-btn"
-                    title="Favorite (coming soon)">
+                    className={"icon-btn" + (favorite ? " on" : "")}
+                    aria-pressed={favorite}
+                    title={
+                      favorite ? "Remove from favorites" : "Add to favorites"
+                    }
+                    onClick={() =>
+                      setInList(FAVORITES_KEY, player.accounts, !favorite)
+                    }>
                     <StarIcon />
                   </button>
                 </div>
@@ -351,7 +386,7 @@ export default function MatchPanel(props: Props) {
                 {(
                   [
                     ["overview", "Overview", <DashboardIcon />],
-                    ["teams", `Teams (${all.length})`, <UsersIcon />],
+                    ["teams", `Replays (${all.length})`, <GamepadIcon />],
                     [
                       "usage",
                       `Pokémon usage (${scout.usage.length})`,
@@ -494,7 +529,7 @@ export default function MatchPanel(props: Props) {
 
               {/* Tableau des matchs, pagination, message vide */}
               <div className="table-wrap" ref={tableRef}>
-                <table className={view === "player" ? "dense" : undefined}>
+                <table className={view === "player" ? "dense" : "matches"}>
                   <thead>
                     <tr>
                       <th className="check">
@@ -508,7 +543,11 @@ export default function MatchPanel(props: Props) {
                         />
                       </th>
                       {HEADS[view].map((h, i) => (
-                        <th key={i}>{h}</th>
+                        <th
+                          key={i}
+                          className={h === "Tier" ? "tier-cell" : undefined}>
+                          {h}
+                        </th>
                       ))}
                     </tr>
                   </thead>
