@@ -6,9 +6,9 @@ PrepDex saves the matches played on [smogtours](https://smogtours.psim.us) (Smog
 
 > Not affiliated with Smogon or Pokémon Showdown.
 
-![Player page](docs/player-page.png)
+<img src="docs/screenshot-popup.png" alt="Popup" width="340">
 
-<img src="docs/popup.png" alt="Popup" width="340">
+![Player page](docs/screenshot-player.png)
 
 ## Features
 
