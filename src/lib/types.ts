@@ -7,7 +7,7 @@ export type MatchStatus = "live" | "ended" | "saved" | "missing";
 
 export interface Match {
   roomid: string; // "battle-gen4ou-123456" (clé) ; "replay-<id>" pour un replay hors smogtours ajouté à la main
-  ids: string[]; // pseudos normalisés (index multiEntry)
+  ids: string[]; // pseudos normalisés (filtre par joueur)
   format?: string | null; // "gen4ou"
   p1?: string | null;
   p2?: string | null;

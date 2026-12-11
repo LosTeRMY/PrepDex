@@ -13,9 +13,13 @@ const PER_ROW = 12;
 
 const index = iconIndex as Record<string, number>;
 
+// Noms propres à l'app, affichés avec l'icône d'une vraie forme (Rotom-Appliance : regroupement gen 4, library/scout.ts).
+const SAME_ICON: Record<string, string> = { rotomappliance: "rotomwash" };
+
 // Numéro de case d'une espèce ("Landorus-Therian", "Urshifu-*"…) ; forme inconnue : espèce de base ; sinon 0.
 export function iconNum(species: string): number {
-  return index[toID(species)] ?? index[toID(species.split("-")[0])] ?? 0;
+  const id = toID(species);
+  return index[SAME_ICON[id] ?? id] ?? index[toID(species.split("-")[0])] ?? 0;
 }
 
 // Position de l'icône dans la planche, en pixels.

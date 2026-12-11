@@ -1,6 +1,7 @@
 // IndexedDB, partagée entre le service worker et la page bibliothèque :
 // - "matches" : un enregistrement par match, clé = roomid ;
 // - "players" : regroupements de comptes d'un même joueur, clé = id (ajoutée en version 2).
+// Version 3 : index "ids" de "matches" supprimé (jamais utilisé : les filtres se font en mémoire).
 
 import { toID } from "./protocol";
 import { fixTeams } from "./team";
@@ -13,13 +14,16 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
     // Nom d'origine (avant PrepDex) gardé : le changer donnerait une base vide
-    const req = indexedDB.open("smogtours-watch", 2);
-    // Création ou mise à niveau : on ajoute seulement les tables manquantes, les données restent.
+    const req = indexedDB.open("smogtours-watch", 3);
+    // Création ou mise à niveau : on ajoute les tables manquantes et on retire l'index inutile,
+    // les données restent.
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        const s = db.createObjectStore(STORE, { keyPath: "roomid" });
-        s.createIndex("ids", "ids", { multiEntry: true });
+      if (!db.objectStoreNames.contains(STORE))
+        db.createObjectStore(STORE, { keyPath: "roomid" });
+      else {
+        const s = req.transaction!.objectStore(STORE);
+        if (s.indexNames.contains("ids")) s.deleteIndex("ids");
       }
       if (!db.objectStoreNames.contains(PLAYERS))
         db.createObjectStore(PLAYERS, { keyPath: "id" });
@@ -76,7 +80,7 @@ async function tx<T>(
 export const libraryChanged = () =>
   chrome.storage.local.set({ dbRev: Date.now() });
 
-// Pseudos normalisés du match, pour l'index "ids".
+// Pseudos normalisés du match (champ "ids", filtre par joueur).
 const idsOf = (m: Partial<Match>) => [m.p1, m.p2].filter(Boolean).map(toID);
 
 export const getMatch = (roomid: string) =>

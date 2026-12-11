@@ -84,6 +84,44 @@ describe("genOf / sideOf", () => {
   });
 });
 
+describe("Rotom-Appliance (gen 4)", () => {
+  const rotom = (format: string, form: string, move: string) =>
+    M(
+      format + form,
+      1,
+      format,
+      side([form], [form, { moves: [move] }], ["Jirachi"]),
+      "Alice",
+    );
+  const list = [
+    rotom("gen4ou", "Rotom-Wash", "Hydro Pump"),
+    rotom("gen4ou", "Rotom-Heat", "Overheat"),
+    rotom("gen4ou", "Rotom-Fan", "Air Slash"),
+    rotom("gen5ou", "Rotom-Wash", "Hydro Pump"),
+  ];
+  const s = scoutPlayer(list, alice);
+
+  it("formes regroupées en gen 4 seulement", () => {
+    expect(s.usage.map((u) => [u.species, u.count])).toEqual([
+      ["Jirachi", 4],
+      ["Rotom-Appliance", 3],
+      ["Rotom-Wash", 1],
+    ]);
+    expect(s.leads.map((l) => [l.species, l.count])).toEqual([
+      ["Rotom-Appliance", 3],
+    ]);
+    expect(s.details["Rotom-Appliance"].moves.map((m) => m.name)).toEqual([
+      "Air Slash",
+      "Hydro Pump",
+      "Overheat",
+    ]);
+  });
+
+  it("match stocké inchangé", () => {
+    expect(list[0].teams!.p1.pokemon[0].species).toBe("Rotom-Wash");
+  });
+});
+
 describe("scoutPlayer", () => {
   const s = scoutPlayer(matches, alice);
 

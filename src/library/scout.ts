@@ -56,12 +56,32 @@ export interface Scout {
 export const genOf = (format?: string | null) =>
   Number(/^gen(\d+)/.exec(format ?? "")?.[1]) || null;
 
+// Gen 4 : les formes de Rotom (Wash, Heat, Frost, Mow, Fan) comptent comme un seul Pokémon,
+// « Rotom-Appliance », comme le fait la communauté DPP. Fait à la lecture : les matchs stockés
+// gardent la vraie forme. Icône : celle de Rotom-Wash (lib/icons.ts).
+const APPLIANCE = /^Rotom-(Wash|Heat|Frost|Mow|Fan)$/;
+const appliance = (species: string) =>
+  APPLIANCE.test(species) ? "Rotom-Appliance" : species;
+
 // Équipe du joueur dans ce match (null si le joueur n'y est pas ou si l'équipe n'est pas extraite).
 export function sideOf(m: Match, accounts: string[]): SideTeam | null {
   if (!m.teams) return null;
-  if (accounts.includes(toID(m.p1))) return m.teams.p1;
-  if (accounts.includes(toID(m.p2))) return m.teams.p2;
-  return null;
+  const side = accounts.includes(toID(m.p1))
+    ? m.teams.p1
+    : accounts.includes(toID(m.p2))
+      ? m.teams.p2
+      : null;
+  if (
+    !side ||
+    genOf(m.format) !== 4 ||
+    !side.pokemon.some((p) => APPLIANCE.test(p.species))
+  )
+    return side;
+  return {
+    ...side,
+    leads: side.leads.map(appliance),
+    pokemon: side.pokemon.map((p) => ({ ...p, species: appliance(p.species) })),
+  };
 }
 
 // Équipe du joueur en espèces, ses leads, et nombre de membres non révélés (gen 1-4) d’après la taille annoncée.
