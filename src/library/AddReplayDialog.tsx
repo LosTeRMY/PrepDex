@@ -20,7 +20,12 @@ import {
   type AddReport,
 } from "./actions";
 import { formatsOf } from "../lib/smogon-forums";
-import { CheckIcon, CloseIcon, PlusIcon } from "./icons";
+import { CheckIcon, CloseIcon, InfoIcon, PlusIcon } from "./icons";
+
+// Au-delà, un message explique que le téléchargement est volontairement lent
+const SLOW_ADD = 500;
+// Vitesse mesurée : environ 2 000 replays par minute (1 minute au moins)
+const minutesFor = (n: number) => Math.max(1, Math.round(n / 2000));
 import TournamentSearch, { type TournamentBatch } from "./TournamentSearch";
 import SuggestInput from "./SuggestInput";
 
@@ -41,6 +46,7 @@ export default function AddReplayDialog({
   const [thread, setThread] = useState<ThreadReplays | null>(null);
   const [event, setEvent] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
+  const [bigAdd, setBigAdd] = useState(0); // ajout de 500+ replays en attente de confirmation (nombre), 0 = aucun
   const [report, setReport] = useState<AddReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsCheck, setNeedsCheck] = useState(false);
@@ -85,8 +91,9 @@ export default function AddReplayDialog({
     }
   }
 
-  const onProgress = (done: number, total: number) =>
+  const onProgress = (done: number, total: number) => {
     setProgress(`Adding ${done}/${total}…`);
+  };
 
   // Lit le topic : titre, pages, replays.
   const onFind = () =>
@@ -98,7 +105,15 @@ export default function AddReplayDialog({
       setThread(t);
     });
 
-  const onAdd = () =>
+  // 500+ replays : confirmation d'abord (téléchargement volontairement lent)
+  const addCount =
+    mode === "link"
+      ? text.split("\n").filter((l) => l.trim()).length
+      : mode === "thread"
+        ? threadIds.length
+        : batchCount;
+  const onAdd = () => (addCount >= SLOW_ADD ? setBigAdd(addCount) : startAdd());
+  const startAdd = () =>
     run(async () =>
       setReport(
         mode === "link"
@@ -385,6 +400,41 @@ export default function AddReplayDialog({
             </div>
           )}
         </div>
+        {bigAdd > 0 && (
+          <div className="overlay">
+            <div className="dialog narrow" role="alertdialog" aria-modal="true">
+              <header className="dialog-head">
+                <span className="dialog-icon">
+                  <InfoIcon />
+                </span>
+                <h2>Add {bigAdd.toLocaleString("en")} replays?</h2>
+              </header>
+              <div className="dialog-body">
+                <p>
+                  To avoid overloading Pokémon Showdown's replay server, replays
+                  are being archived a few at a time. This takes about{" "}
+                  {minutesFor(bigAdd)} minute{minutesFor(bigAdd) > 1 ? "s" : ""}
+                  , depending on your connection. Keep this window open until
+                  it's done.
+                </p>
+              </div>
+              <footer className="dialog-actions">
+                <button type="button" onClick={() => setBigAdd(0)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    setBigAdd(0);
+                    startAdd();
+                  }}>
+                  Add replays
+                </button>
+              </footer>
+            </div>
+          </div>
+        )}
         <footer className="dialog-actions">
           {report ? (
             // Ajout terminé : un seul bouton, pour fermer

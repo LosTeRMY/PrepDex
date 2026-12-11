@@ -469,18 +469,21 @@ export default function MatchPanel(props: Props) {
                   ) : (
                     <TierEventFilters {...props} />
                   )}
-                  <label className="filter">
-                    <span>Sort</span>
-                    <select
-                      value={props.sort}
-                      onChange={(e) =>
-                        props.onSort(e.target.value as MatchSort)
-                      }>
-                      <option value="date">Newest first</option>
-                      <option value="opp">Opponent</option>
-                      <option value="tier">Tier</option>
-                    </select>
-                  </label>
+                  {/* Sort : pas sur All matches (toujours du plus récent au plus ancien) */}
+                  {view !== "all" && (
+                    <label className="filter">
+                      <span>Sort</span>
+                      <select
+                        value={props.sort}
+                        onChange={(e) =>
+                          props.onSort(e.target.value as MatchSort)
+                        }>
+                        <option value="date">Newest first</option>
+                        <option value="opp">Opponent</option>
+                        <option value="tier">Tier</option>
+                      </select>
+                    </label>
+                  )}
                 </div>
                 <div className="toolbar-group">
                   {accounts && teams.progress && (

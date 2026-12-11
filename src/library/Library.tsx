@@ -47,7 +47,9 @@ export default function Library() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [playerSort, setPlayerSort] = useState<PlayerSort>("recent");
-  const [tier, setTier] = useState("");
+  const [tier, setTier] = useState(""); // tier de la page joueur et de la Corbeille
+  // Tier d'All matches : filtre aussi la liste des joueurs à gauche ; jamais modifié depuis une page joueur
+  const [listTier, setListTier] = useState("");
   const [matchSort, setMatchSort] = useState<MatchSort>("date");
   const [event, setEvent] = useState(""); // événement filtré, "" = tous
   const [replay, setReplay] = useState<Match | null>(null); // replay ouvert dans le lecteur (liste ou page joueur)
@@ -65,6 +67,18 @@ export default function Library() {
     [matches, groups],
   );
   const tiers = useMemo(() => tiersOf(matches), [matches]);
+  const listTierValue = tiers.includes(listTier) ? listTier : "";
+  // Barre latérale : seulement les joueurs qui ont des matchs dans le tier d'All matches (nombre = matchs de ce tier)
+  const sidePlayers = useMemo(
+    () =>
+      listTierValue
+        ? buildPlayers(
+            matches.filter((m) => m.format === listTierValue),
+            groups,
+          )
+        : players,
+    [matches, groups, players, listTierValue],
+  );
   // Nom principal des comptes regroupés, affiché dans les tableaux de matchs
   const nameOf = useMemo(() => mainNames(groups), [groups]);
   const player = selected
@@ -102,9 +116,11 @@ export default function Library() {
     ? tierCounts[tier]
       ? tier
       : (Object.entries(tierCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "")
-    : tiers.includes(tier)
-      ? tier
-      : "";
+    : view === "all"
+      ? listTierValue
+      : tiers.includes(tier)
+        ? tier
+        : "";
 
   // Avatar du joueur affiché ; son dernier match, s'il date d'avant les avatars, est relu une fois.
   const avatarInfo = useMemo(
@@ -123,14 +139,20 @@ export default function Library() {
     () =>
       sortMatches(
         filterMatches(source, accounts, tierValue, eventValue),
-        matchSort,
+        view === "all" ? "date" : matchSort, // All matches : pas de menu Sort, toujours du plus récent au plus ancien
         accounts,
       ),
-    [source, accounts, tierValue, eventValue, matchSort],
+    [source, accounts, tierValue, eventValue, matchSort, view],
   );
 
   // Actions (useCallback : mêmes fonctions d'un rendu à l'autre, pour que PlayerList ne se redessine pas)
+  // Joueur ouvert depuis All matches, What's new ou la Corbeille : sa page part du tier d'All matches ;
+  // depuis une autre page joueur (adversaire), elle garde le tier en cours
+  const fromList = useRef({ view, listTier });
+  fromList.current = { view, listTier };
   const selectPlayer = useCallback((id: string | null) => {
+    if (id && fromList.current.view !== "player")
+      setTier(fromList.current.listTier);
     setHome(false);
     setSettingsOpen(false);
     setSelected(id);
@@ -173,7 +195,7 @@ export default function Library() {
     <NameContext.Provider value={nameOf}>
       <main className="cols">
         <Sidebar
-          players={players}
+          players={sidePlayers}
           search={search}
           sort={playerSort}
           home={home}
@@ -237,7 +259,8 @@ export default function Library() {
               }}
               page={page}
               onTier={(t) => {
-                setTier(t);
+                if (view === "all") setListTier(t);
+                else setTier(t);
                 setPage(1);
               }}
               onSort={(s) => {

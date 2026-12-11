@@ -637,10 +637,16 @@ table.dense .poke-icon { margin: -5px 0; }
 .player-overview { padding-top: 22px; padding-bottom: 22px; row-gap: 22px; }
 .overview-top { display: grid; grid-template-columns: 11fr 9fr; align-items: start; gap: var(--sp-md) var(--sp-lg); }
 .overview-top.single { grid-template-columns: 1fr; }
+/* Gen 5+ (pas de carte Leads) : Top usage en pleine largeur, colonnes réparties et barres longues (maquette) */
+.overview-top.single .ov-block.card th:nth-child(2) { width: 12%; }
+.overview-top.single .ov-block.card th:nth-child(3) { width: 30%; padding-left: var(--sp-xl); }
+.overview-top.single .ov-block.card td:nth-child(3) { padding-left: var(--sp-xl); }
+.overview-top.single .ov-block.card th:nth-child(4) { width: 15%; }
+.overview-top.single .ov-block.card .usage-bar { width: 180px; }
 .ov-status { padding: 0 var(--sp-xl) var(--sp-sm); }
 .ov-block { display: flex; flex-direction: column; gap: var(--sp-md); min-width: 0; }
 .block-title { display: flex; align-items: baseline; gap: var(--sp-sm); }
-.block-title h2, .set-head h2 { margin: 0; font: 700 16px/22px var(--font-head); letter-spacing: -.1px; text-transform: none; color: var(--text); }
+.block-title h2, .set-head h2 { margin: 0; font: 800 16px/22px var(--font-head); letter-spacing: -.1px; text-transform: none; color: var(--text); }
 /* Titres de carte avec icône (What's new, Settings) : plus marqués ; pas ceux des pages joueur / Pokémon */
 .block-title:has(.title-ico) h2, .set-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
 /* Carte : marge intérieure, le tableau est posé dedans avec son en-tête en bandeau gris arrondi */
