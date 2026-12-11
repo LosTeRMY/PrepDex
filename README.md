@@ -23,15 +23,9 @@ PrepDex saves the matches played on [smogtours](https://smogtours.psim.us) (Smog
 
 ## Installation
 
-PrepDex is under review on the Chrome Web Store; the link will be added here once it is published.
+Install PrepDex from the [Chrome Web Store](https://chromewebstore.google.com/detail/prepdex/idfnngpdcdceoalpjeefnglfkdhlndlb) (Chrome 116 or later). Updates are installed automatically.
 
-Until then, you can install it manually (Chrome 116 or later):
-
-1. Download the zip from the latest [release](https://github.com/LosTeRMY/PrepDex/releases/latest) and unzip it into a folder you will keep (Chrome loads the extension from there).
-2. Open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the unzipped folder (the one that contains `manifest.json`).
-
-To update a manual install, unzip the new version over the same folder, then click the reload button on PrepDex's card in `chrome://extensions`. To switch to the Web Store version later, use **Settings > Export library**, remove the manual install, install from the Store, then **Import library**.
+If you installed a manual (zip) version before, move your library over: **Settings > Export library** in the old version, remove it in `chrome://extensions`, install from the Store, then **Settings > Import library**.
 
 ## Getting started
 
