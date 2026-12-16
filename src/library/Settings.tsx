@@ -26,9 +26,9 @@ import {
   UsersIcon,
 } from "./icons";
 
-// Topic PrepDex sur Smogon : À RENSEIGNER avant la publication (tant que vide, le bouton mène provisoirement
-// au profil de l'auteur)
-const TOPIC_URL = "";
+// Topic PrepDex sur Smogon (bouton Report a bug ; vide = profil de l'auteur)
+const TOPIC_URL =
+  "https://www.smogon.com/forums/threads/prepdex-tournament-scouting-smogtours-notifications-chrome-extension.3792607/";
 const AUTHOR = {
   name: "Emeral",
   url: "https://www.smogon.com/forums/members/emeral.72767/",

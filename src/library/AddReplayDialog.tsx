@@ -7,7 +7,6 @@ import { useCallback, useState } from "react";
 import {
   fetchThreadReplays,
   formatOfReplayId,
-  SMOGON_BASE,
   SmogonCheckError,
   threadUrlFromInput,
   type ThreadReplays,
@@ -30,7 +29,6 @@ import TournamentSearch, { type TournamentBatch } from "./TournamentSearch";
 import SuggestInput from "./SuggestInput";
 
 type Mode = "link" | "thread" | "tournaments";
-const SMOGON_FORUMS = `${SMOGON_BASE}/forums/`;
 
 export default function AddReplayDialog({
   onClose,
@@ -49,7 +47,8 @@ export default function AddReplayDialog({
   const [bigAdd, setBigAdd] = useState(0); // ajout de 500+ replays en attente de confirmation (nombre), 0 = aucun
   const [report, setReport] = useState<AddReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [needsCheck, setNeedsCheck] = useState(false);
+  // Adresse bloquée par la vérification de Smogon (à ouvrir dans un onglet), sinon null
+  const [needsCheck, setNeedsCheck] = useState<string | null>(null);
   const [moved, setMoved] = useState(0); // replays déplacés dans l'événement demandé, après confirmation
   const [scanBusy, setScanBusy] = useState(false); // recherche de tournois en cours
   const busy = progress !== null || scanBusy;
@@ -71,7 +70,7 @@ export default function AddReplayDialog({
     setMode(m);
     setReport(null);
     setError(null);
-    setNeedsCheck(false);
+    setNeedsCheck(null);
   }
 
   // En cas d'erreur, la fenêtre redevient utilisable (pas de relance auto : une partie a pu être ajoutée).
@@ -79,12 +78,12 @@ export default function AddReplayDialog({
     setReport(null);
     setMoved(0);
     setError(null);
-    setNeedsCheck(false);
+    setNeedsCheck(null);
     setProgress("Starting…");
     try {
       await task();
     } catch (e) {
-      if (e instanceof SmogonCheckError) setNeedsCheck(true);
+      if (e instanceof SmogonCheckError) setNeedsCheck(e.url);
       else setError(`Failed: ${(e as Error).message}`);
     } finally {
       setProgress(null);
@@ -357,7 +356,7 @@ export default function AddReplayDialog({
               Smogon wants to check your browser.{" "}
               <a
                 className="link"
-                href={SMOGON_FORUMS}
+                href={needsCheck}
                 target="_blank"
                 rel="noopener">
                 Open Smogon ↗

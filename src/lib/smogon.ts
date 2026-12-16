@@ -81,9 +81,11 @@ export interface ThreadReplays {
 }
 
 // Smogon affiche parfois « Checking your browser… » au lieu de la page : la vérification se fait
-// dans un vrai onglet (cookie valable 7 jours), on ne la contourne pas.
+// dans un vrai onglet (cookie forum_gate valable 7 jours), on ne la contourne pas. Seules les pages
+// de threads sont vérifiées (jamais l'accueil du forum ni les listes de sujets) : on garde l'adresse
+// bloquée (url), que le bouton « Open Smogon » ouvre pour que la vérification ait lieu.
 export class SmogonCheckError extends Error {
-  constructor() {
+  constructor(readonly url: string) {
     super("Smogon wants to check your browser");
   }
 }
@@ -95,7 +97,7 @@ export async function fetchSmogon(
   const r = await fetch(url, { credentials: "include" });
   if (!r.ok) throw new Error(`Smogon answered ${r.status}`);
   const html = await r.text();
-  if (html.includes("forum_gate=")) throw new SmogonCheckError();
+  if (html.includes("forum_gate=")) throw new SmogonCheckError(url);
   return { html, url: r.url || url };
 }
 

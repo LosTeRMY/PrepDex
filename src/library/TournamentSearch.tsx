@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { allMatches } from "../lib/db";
 import { roomidOfReplay } from "../lib/protocol";
-import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
+import { SmogonCheckError } from "../lib/smogon";
 import type { Match } from "../lib/types";
 import { TIERS } from "../lib/smogon-forums";
 import { useStorage } from "../shared/storage";
@@ -63,7 +63,8 @@ export default function TournamentSearch({
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [needsCheck, setNeedsCheck] = useState(false);
+  // Adresse bloquée par la vérification de Smogon (à ouvrir dans un onglet), sinon null
+  const [needsCheck, setNeedsCheck] = useState<string | null>(null);
   // Choix de l'utilisateur, par tournoi (clé) et par topic (id)
   const [off, setOff] = useState<Set<string>>(new Set()); // tournois décochés
   const [offThreads, setOffThreads] = useState<Set<number>>(new Set()); // topics décochés
@@ -82,7 +83,7 @@ export default function TournamentSearch({
   async function onSearch() {
     setResult(null);
     setError(null);
-    setNeedsCheck(false);
+    setNeedsCheck(null);
     setOff(new Set());
     setOffThreads(new Set());
     setNames(new Map());
@@ -103,7 +104,7 @@ export default function TournamentSearch({
       setLibrary(lib);
       setResult(r);
     } catch (e) {
-      if (e instanceof SmogonCheckError) setNeedsCheck(true);
+      if (e instanceof SmogonCheckError) setNeedsCheck(e.url);
       else setError(`Failed: ${(e as Error).message}`);
     } finally {
       setProgress(null);
@@ -236,11 +237,7 @@ export default function TournamentSearch({
       {needsCheck && (
         <p>
           Smogon wants to check your browser.{" "}
-          <a
-            className="link"
-            href={`${SMOGON_BASE}/forums/`}
-            target="_blank"
-            rel="noopener">
+          <a className="link" href={needsCheck} target="_blank" rel="noopener">
             Open Smogon ↗
           </a>
           , wait for the forum to show, then click Search again (what was

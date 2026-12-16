@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { roomidOfReplay } from "../lib/protocol";
-import { SMOGON_BASE, SmogonCheckError } from "../lib/smogon";
+import { SmogonCheckError } from "../lib/smogon";
 import type { Match } from "../lib/types";
 import { getSettings } from "../shared/settings";
 import { useSettings, useStorage } from "../shared/storage";
@@ -58,7 +58,8 @@ export default function WhatsNew(props: Props) {
   const tiers = checkableTiers(settings.tiers);
   const check = useStorage<OngoingCheck | null>(ONGOING_KEY, null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [needsCheck, setNeedsCheck] = useState(false);
+  // Adresse bloquée par la vérification de Smogon (à ouvrir dans un onglet), sinon null
+  const [needsCheck, setNeedsCheck] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ key: string; text: string } | null>(
     null,
@@ -94,12 +95,12 @@ export default function WhatsNew(props: Props) {
 
   async function onCheck(tiers = settings.tiers) {
     setError(null);
-    setNeedsCheck(false);
+    setNeedsCheck(null);
     setProgress("Starting…");
     try {
       await checkOngoing(tiers, setProgress);
     } catch (e) {
-      if (e instanceof SmogonCheckError) setNeedsCheck(true);
+      if (e instanceof SmogonCheckError) setNeedsCheck(e.url);
       else setError(`Failed: ${(e as Error).message}`);
     } finally {
       setProgress(null);
@@ -192,11 +193,7 @@ export default function WhatsNew(props: Props) {
       {needsCheck && (
         <p className="notice">
           Smogon wants to check your browser.{" "}
-          <a
-            className="link"
-            href={`${SMOGON_BASE}/forums/`}
-            target="_blank"
-            rel="noopener">
+          <a className="link" href={needsCheck} target="_blank" rel="noopener">
             Open Smogon ↗
           </a>
           , wait for the forum to show, then click Update again.
