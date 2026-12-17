@@ -57,6 +57,17 @@ function winner(
     : null;
 }
 
+// Une seule lettre ajoutée, retirée ou changée (« emeral » / « emerald »). Noms courts exclus : trop proches
+// les uns des autres pour y voir une faute.
+export function oneLetterApart(a: string, b: string): boolean {
+  if (a === b || Math.min(a.length, b.length) < 5) return false;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const rest = (s: string, skip: boolean) => s.slice(skip ? i + 1 : i);
+  return rest(a, a.length >= b.length) === rest(b, b.length >= a.length);
+}
+
 // Clé d'un joueur dans les résultats : son nom normalisé (celui du regroupement s'il en a un).
 export const playerKey = (p: { id: string; name: string }) =>
   toID(p.name) || p.id;
@@ -82,6 +93,28 @@ export function detectAlts(
       return refusalKey(account, playerOf(player));
     }),
   );
+
+  // Threads où chaque joueur est nommé : un nom vu dans un seul thread, à une lettre d'un autre joueur
+  // possible pour le même compte, est une faute de frappe (« Emerald » pour Emeral)
+  const threads = new Map<string, Set<string>>();
+  for (const p of pairings)
+    if (p.thread)
+      for (const name of [p.a, p.b]) {
+        const player = playerOf(toID(name));
+        const ids = threads.get(player);
+        if (ids) ids.add(p.thread);
+        else threads.set(player, new Set([p.thread]));
+      }
+  const isTypo = (name: string, player: string) =>
+    oneLetterApart(name, player) &&
+    threads.get(name)?.size === 1 &&
+    (threads.get(player)?.size ?? 0) > 1;
+
+  const refusedFor = new Map<string, string[]>();
+  for (const key of refusals) {
+    const [account, player] = key.split(">");
+    refusedFor.set(account, [...(refusedFor.get(account) ?? []), player]);
+  }
 
   const byKey = new Map(matches.map((m) => [matchKey(m.roomid), m]));
   const played = new Set<string>(); // qui a joué contre qui : deux joueurs différents
@@ -117,10 +150,7 @@ export function detectAlts(
     if (!p.fromAuthor)
       for (const id of [x, y])
         if (id === a || id === b)
-          ownName.set(
-            id,
-            (ownName.get(id) ?? new Set()).add(id === a ? b : a),
-          );
+          ownName.set(id, (ownName.get(id) ?? new Set()).add(id === a ? b : a));
     const key = [m.roomid, a, b].join(">");
     if (seen.has(key)) continue; // même replay dans deux threads
     seen.add(key);
@@ -139,6 +169,9 @@ export function detectAlts(
     if (account === player || main.has(account)) return;
     if (played.has(`${account}>${player}`)) return;
     if (refusals.has(refusalKey(account, player))) return;
+    // Joueur refusé : sa faute de frappe l'est aussi
+    for (const r of refusedFor.get(account) ?? [])
+      if (isTypo(player, r)) return;
     const players = found.get(account) ?? new Map<string, AltFinding>();
     found.set(account, players);
     const f = players.get(player) ?? {
@@ -159,9 +192,26 @@ export function detectAlts(
     else if (f.proofs[known].fromAuthor) f.proofs[known] = proof;
   };
 
+  // Les preuves d'une faute de frappe comptent pour le vrai nom
+  const mergeTypos = (players: Map<string, AltFinding>) => {
+    const merged = new Map(players);
+    for (const [name, f] of players) {
+      const real = [...merged.values()].find((g) => isTypo(name, g.player));
+      if (!real) continue;
+      const more = f.proofs.filter(
+        (p) => !real.proofs.some((q) => q.opponent === p.opponent),
+      );
+      merged.set(real.player, { ...real, proofs: [...real.proofs, ...more] });
+      merged.delete(name);
+    }
+    return merged;
+  };
+
   const best = (account: string) => {
     const players = found.get(account);
-    return players && winner(players, ownName.get(account)?.size ?? 0);
+    return (
+      players && winner(mergeTypos(players), ownName.get(account)?.size ?? 0)
+    );
   };
 
   // Un des deux pseudos correspond au thread : l'autre est l'alt de l'autre joueur.
@@ -179,7 +229,7 @@ export function detectAlts(
 
   // Alt contre alt : un alt bien prouvé permet de reconnaître son adversaire, qui peut à son tour
   // en faire reconnaître d'autres. Jamais depuis un alt à une seule preuve : l'erreur se propagerait.
-  for (let before = -1; before !== unknown.length; ) {
+  for (let before = -1; before !== unknown.length;) {
     before = unknown.length;
     const proven = new Map<string, string>();
     for (const account of found.keys()) {

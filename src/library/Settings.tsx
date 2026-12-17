@@ -21,7 +21,6 @@ import {
   ExternalIcon,
   InfoIcon,
   LayersIcon,
-  LinkIcon,
   SettingsIcon,
   UploadIcon,
   UsersIcon,
@@ -39,7 +38,6 @@ const VERSION = chrome.runtime.getManifest().version;
 interface Props {
   matches: Match[]; // pour l'import (doublons)
   players: Player[];
-  autoLinked: number; // alts liés automatiquement
   onSelectPlayer: (id: string) => void;
 }
 
@@ -62,12 +60,7 @@ function CardHead(props: {
   );
 }
 
-export default function Settings({
-  matches,
-  players,
-  autoLinked,
-  onSelectPlayer,
-}: Props) {
+export default function Settings({ matches, players, onSelectPlayer }: Props) {
   const settings = useSettings();
   const followed = useStorage<string[]>(FOLLOWED_KEY, []);
 
@@ -246,33 +239,6 @@ export default function Settings({
           </div>
 
           <div className="set-col">
-            <section className="card set-card">
-              <CardHead
-                icon={<LinkIcon />}
-                title="Link alts automatically"
-                sub={
-                  settings.autoLinkAlts && autoLinked
-                    ? `${autoLinked} alt${autoLinked === 1 ? "" : "s"} recognized from Smogon threads. Turn off to unlink them.`
-                    : "Recognized from the pairings in Smogon threads."
-                }>
-                {settings.loaded && (
-                  <label
-                    className="switch-row"
-                    title="Link alts automatically">
-                    <input
-                      type="checkbox"
-                      className="switch"
-                      aria-label="Link alts automatically"
-                      checked={settings.autoLinkAlts}
-                      onChange={(e) =>
-                        saveSettings({ autoLinkAlts: e.target.checked })
-                      }
-                    />
-                  </label>
-                )}
-              </CardHead>
-            </section>
-
             <section className="card set-card">
               <CardHead
                 icon={<DatabaseIcon />}

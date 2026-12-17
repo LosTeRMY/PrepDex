@@ -1,10 +1,9 @@
 // Hook : alts détectés (lib/pairings.ts, alts.ts) et regroupements complétés par les liens automatiques.
-// Réglage « Link alts automatically » coupé : rien n'est lié tout seul, tout devient suggestion.
 
 import { useEffect, useMemo, useState } from "react";
 import type { Pairing } from "../lib/pairings";
 import type { Match, PlayerGroup } from "../lib/types";
-import { useSettings, useStorageState } from "../shared/storage";
+import { useStorageState } from "../shared/storage";
 import { detectAlts, withAutoLinks, type AltResult } from "./alts";
 import {
   PAIRINGS_KEY,
@@ -36,11 +35,8 @@ export function useAlts(
     shipped.then(setBase);
   }, []);
   const [refused, refusedLoaded] = useStorageState(REFUSED_KEY, NO_REFUSAL);
-  const { autoLinkAlts, loaded: settingsLoaded } = useSettings();
-  // Avant la lecture des pairings, des refus et du réglage, rien n'est lié
-  const ready =
-    !!base &&
-    memoryLoaded && refusedLoaded && settingsLoaded && matches.length > 0;
+  // Avant la lecture des pairings et des refus, rien n'est lié
+  const ready = !!base && memoryLoaded && refusedLoaded && matches.length > 0;
 
   // Un thread relu par l'utilisateur complète la version livrée (les doublons ne comptent pas deux fois)
   const pairings = useMemo(
@@ -49,11 +45,8 @@ export function useAlts(
   );
   const alts = useMemo<AltResult>(() => {
     if (!ready) return { toLink: [], toSuggest: [], conflicts: [] };
-    const r = detectAlts(pairings, matches, groups, new Set(refused));
-    return autoLinkAlts
-      ? r
-      : { ...r, toLink: [], toSuggest: [...r.toLink, ...r.toSuggest] };
-  }, [ready, pairings, matches, groups, refused, autoLinkAlts]);
+    return detectAlts(pairings, matches, groups, new Set(refused));
+  }, [ready, pairings, matches, groups, refused]);
   const all = useMemo(
     () => withAutoLinks(groups, alts.toLink, matches),
     [groups, alts, matches],

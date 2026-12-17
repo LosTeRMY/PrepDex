@@ -4,6 +4,7 @@ import { toID } from "../lib/protocol";
 import type { Match, PlayerGroup } from "../lib/types";
 import {
   detectAlts,
+  oneLetterApart,
   refusalKey,
   withAutoLinks,
   type AltFinding,
@@ -35,6 +36,42 @@ const run = (lines: string[], groups: PlayerGroup[] = [], refused: string[] = []
 };
 const none = { link: [], suggest: [], conflicts: [] };
 const group = (name: string, ...accounts: string[]): PlayerGroup => ({ id: `g-${name}`, name, accounts });
+
+describe("faute de frappe dans un thread", () => {
+  // « Emeral » vu dans deux threads, « Emerald » dans un seul
+  const { pairings, matches } = build(
+    "Emeral-Janik = crit-Janik",
+    "Emeral-BKC = crit-BKC",
+    "Emerald-SFG = crit-SFG",
+  );
+  const run = (threads: string[], refused: string[] = []) => {
+    const r = detectAlts(
+      pairings.map((p, i) => ({ ...p, thread: threads[i] })),
+      matches,
+      [],
+      new Set(refused),
+    );
+    const show = (f: AltFinding) => `${f.account}>${f.playerName} ${f.proofs.length}`;
+    return { link: r.toLink.map(show), suggest: r.toSuggest.map(show), conflicts: r.conflicts };
+  };
+  it("la preuve compte pour le vrai nom", () => {
+    expect(run(["1", "2", "3"])).toEqual({ ...none, link: ["crit>Emeral 3"] });
+  });
+  it("le refus du vrai nom vaut aussi pour la faute", () => {
+    expect(run(["1", "2", "3"], [refusalKey("crit", "emeral")])).toEqual(none);
+  });
+  it("les deux noms vus dans un seul thread : on ne sait pas, rien", () => {
+    expect(run(["1", "1", "3"]).conflicts).toEqual(["crit"]);
+  });
+  it("oneLetterApart", () => {
+    expect(oneLetterApart("emeral", "emerald")).toBe(true);
+    expect(oneLetterApart("emeral", "emetal")).toBe(true);
+    expect(oneLetterApart("xemeral", "emeral")).toBe(true);
+    expect(oneLetterApart("emeral", "emeral")).toBe(false);
+    expect(oneLetterApart("emeral", "emerlad")).toBe(false);
+    expect(oneLetterApart("luma", "lumi")).toBe(false);
+  });
+});
 
 describe("detectAlts", () => {
   it("les deux pseudos correspondent : rien", () => {

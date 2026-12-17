@@ -9,7 +9,9 @@ it("pairings : forme courte et retour", () => {
   ];
   const rows = packPairings(pairings);
   expect(rows).toHaveLength(2);
-  expect(unpackPairings({ "1": rows })).toEqual(pairings);
+  expect(unpackPairings({ "1": rows })).toEqual(
+    pairings.map((p) => ({ ...p, thread: "1" })),
+  );
 });
 it("numéro du thread", () => {
   expect(threadIdOf("https://www.smogon.com/forums/threads/dpp-cup-2026.3792004/")).toBe("3792004");

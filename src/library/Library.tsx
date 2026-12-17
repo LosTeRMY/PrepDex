@@ -237,7 +237,6 @@ export default function Library() {
             <Settings
               matches={matches}
               players={players}
-              autoLinked={alts.toLink.length}
               onSelectPlayer={selectPlayer}
             />
           ) : (

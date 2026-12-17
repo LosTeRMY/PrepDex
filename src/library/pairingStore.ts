@@ -30,12 +30,13 @@ export function packPairings(pairings: Pairing[]): PairingRow[] {
 }
 
 export const unpackPairings = (memory: PairingMemory): Pairing[] =>
-  Object.values(memory).flatMap((rows) =>
+  Object.entries(memory).flatMap(([thread, rows]) =>
     rows.flatMap(([a, b, ids, fromAuthor]) =>
       ids.map((replayId) => ({
         replayId,
         a,
         b,
+        thread,
         ...(fromAuthor && { fromAuthor: true }),
       })),
     ),

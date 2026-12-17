@@ -9,6 +9,7 @@ export interface Pairing {
   a: string; // pseudos Smogon, tels qu'écrits dans le thread
   b: string;
   fromAuthor?: boolean; // déduit de l'auteur du message (preuve plus faible)
+  thread?: string; // numéro du thread
 }
 
 type Players = Pick<Pairing, "a" | "b">;
