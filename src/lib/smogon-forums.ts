@@ -439,7 +439,7 @@ const ALIASES: [RegExp, string][] = [
 // Partie « round » du titre, coupée pour garder le nom du tournoi
 const NUM = String.raw`(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)`;
 const ROUND = new RegExp(
-  String.raw`(?:^|\s+|\s*[-–—:|,]\s*)(?:(?:round|week|day)\s*${NUM}|round robin|teams(?=\W*(?:replays|and|&|$))|(?:grand |losers |winners )?finals?|semi-?finals?|semis?|quarter-?finals?|quarters?|finales?|demi-?finales?|quarts? de finale|semi-?fina(?:is|les)|(?:oitavas|quartas|octavos|cuartos)(?= de final)|(?:(?:\S+|${NUM}[ªa]?)\s+)?rodada|(?:(?:primera|segunda|tercera|cuarta|quinta)\s+)?ronda|top \d+|playoffs?|losers|winners|tie-?break(?:er)?s?|replays?|usage|stage|groups?|group stage|qualif(?:iers?|ying)|bracket|swiss|pools?|pairings?|won by|r\d+|w\d+)\b.*$`,
+  String.raw`(?:^|\s+|\s*[-–—:|,]\s*)(?:(?:round|week|day)\s*${NUM}|round robin|teams(?=\W*(?:replays|and|&|$))|(?:grand |losers |winners )?finals?|semi-?finals?|semis?|quarter-?finals?|quarters?|(?:phases? )?finales?|demi-?finales?|quarts? de finale|semi-?fina(?:is|les)|(?:oitavas|quartas|octavos|cuartos)(?= de final)|(?:(?:\S+|${NUM}[ªa]?)\s+)?rodada|(?:(?:primera|segunda|tercera|cuarta|quinta)\s+)?ronda|top \d+|playoffs?|losers|winners|tie-?break(?:er)?s?|replays?|usage|stage|groups?|group stage|qualif(?:iers?|ying)|bracket|swiss|pools?|pairings?|won by|r\d+|w\d+)\b.*$`,
   "i",
 );
 
@@ -469,6 +469,37 @@ export interface TournamentGroup<T extends ForumThread = ForumThread> {
 
 const GAP = 120 * 24 * 3600 * 1000; // au-delà, même nom = autre édition (ex. Last Chance d'une autre année)
 
+// Nom -> clé de comparaison (casse, espaces et ponctuation ignorés)
+const nameKey = (name: string) =>
+  name.toLowerCase().replace(/[^a-z0-9#]+/g, "");
+
+// « Español Premier League V - GRAN » à côté de « Español Premier League V » : même tournoi, quelle que
+// soit la langue de l'étape. Un topic dont le nom est celui d'un autre tournoi de la même période, suivi
+// de « - », « | » ou « : », le rejoint (sauf nom de moins de 3 lettres : « np: SV UU … »). Du nom le plus long au plus court (« A - B - C » -> « A - B » -> « A »).
+function joinSteps<T extends ForumThread>(
+  byName: Map<string, { name: string; list: T[] }>,
+): void {
+  const groups = [...byName].sort(
+    (a, b) => b[1].name.length - a[1].name.length,
+  );
+  for (const [k, { name, list }] of groups) {
+    for (const m of [...name.matchAll(/(?:\s+[-–—|]|\s*:)\s+/g)].reverse()) {
+      const short = nameKey(name.slice(0, m.index));
+      const target = short !== k && short.length > 2 && byName.get(short);
+      if (!target) continue;
+      const near = (t: T) =>
+        target.list.some((x) => Math.abs(x.startedAt - t.startedAt) < GAP);
+      const moved = list.filter(near);
+      if (!moved.length) continue;
+      target.list.push(...moved);
+      const rest = list.filter((t) => !moved.includes(t));
+      if (rest.length) byName.set(k, { name, list: rest });
+      else byName.delete(k);
+      break;
+    }
+  }
+}
+
 // Regroupe les topics par tournoi. Dans un forum de toutes générations, si le tournoi a un topic
 // « Replays », on ne garde que lui (il reprend les parties de toutes les semaines) ; les autres
 // topics sont mis de côté dans « others », pour le cas où le topic Replays serait incomplet.
@@ -480,21 +511,29 @@ const isReplayTopic = (title: string) =>
 export function groupThreads<T extends ForumThread & { multiGen: boolean }>(
   threads: T[],
 ): TournamentGroup<T>[] {
-  const byName = new Map<string, T[]>();
+  const byName = new Map<string, { name: string; list: T[] }>();
   for (const t of threads) {
     const name = tournamentName(t.title);
-    const k = name.toLowerCase().replace(/[^a-z0-9#]+/g, "");
+    const k = nameKey(name);
     if (!k) continue;
-    byName.set(k, [...(byName.get(k) ?? []), t]);
+    const g = byName.get(k);
+    if (g) g.list.push(t);
+    else byName.set(k, { name, list: [t] });
   }
+  joinSteps(byName);
   const groups: TournamentGroup<T>[] = [];
-  for (const [k, list] of byName) {
+  for (const [k, { name: base, list }] of byName) {
     list.sort((a, b) => a.startedAt - b.startedAt);
     // Découpage en éditions : un écart de plus de GAP entre deux topics démarre une nouvelle édition
     let cur: T[] = [];
     const flush = () => {
       if (!cur.length) return;
-      const name = tournamentName(cur[0].title);
+      // Nom du tournoi, pas celui d'une étape ajoutée par joinSteps ; une étape en lettres non latines,
+      // ignorée par nameKey, est coupée (« Arabs Premier League - النهائي »)
+      const name = (
+        cur.map((t) => tournamentName(t.title)).find((n) => nameKey(n) === k) ??
+        base
+      ).replace(/(?:\s+[-–—|]|\s*:)\s+[^a-z0-9#]+$/i, "");
       const year = new Date(cur[cur.length - 1].startedAt).getFullYear();
       const replayThreads = cur.filter(
         (t) => t.multiGen && isReplayTopic(t.title),

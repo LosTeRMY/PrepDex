@@ -253,6 +253,48 @@ describe("groupThreads", () => {
       [3, 4],
     ]);
   });
+  it("une étape au nom inconnu rejoint son tournoi, s'il est de la même période", () => {
+    const names = (...titles: [string, number][]) =>
+      groupThreads(titles.map(([x, day], i) => t(i + 1, x, day)))
+        .map((g) => [g.name, g.threads.length])
+        .sort();
+    expect(
+      names(
+        ["Español Premier League V - Semana 1", 1],
+        ["Español Premier League V", 0],
+        ["Español Premier League V - GRAN FINAL [VICTORIA]", 60],
+      ),
+    ).toEqual([["Español Premier League V", 3]]);
+    // L'orthographe du tournoi est gardée, même si une étape l'écrit plus court
+    expect(
+      names(
+        ["BW PL II - Week 1", 0],
+        ["BWPL II - Week 2", 7],
+        ["BWPL II - Dump", 9],
+      ),
+    ).toEqual([["BW PL II", 3]]);
+    expect(
+      names(
+        ["Arabs Premier League - اسبوع 1", 0],
+        ["Arabs Premier League - اسبوع 2", 7],
+        ["Arabs Premier League - النهائي (won by X)", 40],
+      ),
+    ).toEqual([["Arabs Premier League 2026", 3]]);
+    expect(
+      names(
+        ["Circuit OFCS 2026 : Phases Finales", 30],
+        ["Circuit OFCS 2026", 0],
+      ),
+    ).toEqual([["Circuit OFCS 2026", 2]]);
+    // Autre période : pas réuni
+    expect(names(["RU Cup - Round 1", 0], ["RU Cup - Dump", 300])).toHaveLength(
+      2,
+    );
+    // Nom trop court pour être celui d'un tournoi
+    expect(names(["np: SV UU Stage 2", 0], ["np - Stage 1", 1])).toHaveLength(
+      2,
+    );
+  });
 });
 
 it("parseForumPage : balisage actuel de Smogon (dates ISO, pas de data-tp-primary)", () => {
