@@ -235,3 +235,46 @@ describe("Ogerpon (masque Turquoise) Téracristallisé", () => {
     expect(fixTeams(t)).toBe(false);
   });
 });
+
+describe("Floette-Eternal méga-évoluée (formats Champions)", () => {
+  it("revenue en jeu sous « Floette-Mega » : comptée une seule fois", () => {
+    const t = extractTeams(
+      [
+        "|poke|p1|Floette-Eternal, F|",
+        "|poke|p1|Garchomp, M|",
+        "|switch|p1a: Flo|Floette-Eternal, F|100/100",
+        "|turn|1",
+        "|detailschange|p1a: Flo|Floette-Mega, F",
+        "|-mega|p1a: Flo|Floette|Floettite",
+        "|move|p1a: Flo|Moonblast|p2a: X",
+        "|switch|p1a: Chomp|Garchomp, M|100/100",
+        "|switch|p1a: Flo|Floette-Mega, F|100/100",
+        "|move|p1a: Flo|Protect|p1a: Flo",
+      ].join("\n"),
+    );
+    expect(t.p1.pokemon.map((p) => p.species)).toEqual([
+      "Floette-Eternal",
+      "Garchomp",
+    ]);
+    expect(t.p1.pokemon[0]).toMatchObject({
+      moves: ["Moonblast", "Protect"],
+      item: "Floettite",
+    });
+  });
+  it("fixTeams fusionne les équipes déjà enregistrées, sans toucher à une vraie Floette", () => {
+    const team = (...species: string[]) => ({
+      version: 1,
+      p1: {
+        leads: [],
+        pokemon: species.map((s) => ({ species: s, moves: [s] })),
+      },
+      p2: { leads: [], pokemon: [] },
+    });
+    const split = team("Floette-Eternal", "Floette");
+    expect(fixTeams(split)).toBe(true);
+    expect(split.p1.pokemon).toEqual([
+      { species: "Floette-Eternal", moves: ["Floette-Eternal", "Floette"] },
+    ]);
+    expect(fixTeams(team("Floette", "Garchomp"))).toBe(false);
+  });
+});

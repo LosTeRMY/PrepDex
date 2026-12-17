@@ -552,6 +552,23 @@ input.tournament-name { height: 28px; }
 .link-popover { position: absolute; left: 0; top: 100%; z-index: 20; width: 288px; margin-top: 6px; display: flex; flex-direction: column; gap: var(--sp-sm); padding: var(--sp-md); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-lowest); box-shadow: var(--shadow-float); }
 .link-title { font-size: var(--fs-secondary); font-weight: 500; }
 .link-popover input { height: 30px; font-size: var(--fs-secondary); }
+/* Alts détectés : « auto » dans la puce, bouton et fenêtre des suggestions, preuves (fenêtres alignées à gauche de la ligne) */
+.account-chip .auto-tag { padding: 0 5px; border-radius: var(--radius-sm); background: var(--secondary-container); color: var(--primary); font: 600 10px/14px var(--font-body); }
+.account-chip .auto-tag:hover { background: var(--primary); color: var(--on-primary); }
+.more-accounts.suggested { flex: none; border-color: var(--primary); background: var(--tier-bg); color: var(--primary); font-weight: 600; }
+.plus-and-suggested { display: inline-flex; align-items: center; gap: var(--sp-sm); }
+.link-popover.alt-suggestions { width: 440px; }
+.alt-proofs { max-height: 264px; overflow-y: auto; }
+.alt-proof { display: flex; align-items: center; gap: var(--sp-sm); padding: 4px 0; border-top: 1px solid var(--surface-high); font-size: var(--fs-secondary); }
+.alt-proof > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alt-proof .icon-mini { flex: none; color: var(--primary); }
+.alt-proof .icon-mini svg { fill: currentColor; }
+.alt-name > * { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.alt-name span, .alt-name .plink { font-family: var(--font-mono); }
+.alt-name small { font-size: var(--fs-label); color: var(--muted); }
+.alt-proof .primary { height: 26px; font-size: var(--fs-secondary); }
+.alt-proof .refuse { flex: none; height: 26px; padding: 0 4px; border: 0; background: none; font-size: var(--fs-secondary); color: var(--muted); }
+.alt-proof .refuse:hover { color: var(--error); }
 /* Liste de suggestions (SuggestInput), à la place de celle de Chrome */
 .suggest { position: relative; display: block; }
 .suggest > input { width: 100%; }

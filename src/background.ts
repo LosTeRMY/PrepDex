@@ -24,7 +24,7 @@ import {
   allGroups,
 } from "./lib/db";
 import { DEFAULT_SETTINGS, getSettings, type Status } from "./shared/settings";
-import { FOLLOWED_KEY, getList } from "./shared/players";
+import { autoGroups, FOLLOWED_KEY, getList } from "./shared/players";
 
 const POLL_MS = 10_000;
 const TIMEOUT_MS = 8_000;
@@ -167,7 +167,7 @@ function poll() {
     const followed = new Set(await getList(FOLLOWED_KEY));
     // Regroupements : un compte suivi fait suivre tous les comptes de son joueur (même liés après la cloche)
     if (followed.size)
-      for (const g of await allGroups())
+      for (const g of [...(await allGroups()), ...(await autoGroups())])
         if (g.accounts.some((a) => followed.has(a)))
           for (const a of g.accounts) followed.add(a);
     let allChecked = false; // liste de tous les combats bien reçue et complète

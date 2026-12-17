@@ -81,6 +81,11 @@ describe("parseForumPage", () => {
 
 describe("tournamentName", () => {
   it.each([
+    ["PTSL II - Semifinais", "PTSL II"],
+    ["Alma Gêmea VII - Primeira Rodada", "Alma Gêmea VII"],
+    ["Alma Gêmea VII - Quartas de Final", "Alma Gêmea VII"],
+    ["Shodeni Farmers League III - Semifinales", "Shodeni Farmers League III"],
+    ["Copa Latina II - Segunda Ronda", "Copa Latina II"],
     [
       "DPP OU Winter Seasonal #8 - Round 16 (GRANDS FINALS!!!!!!!!!!) (won by Emeral)",
       "DPP OU Winter Seasonal #8",

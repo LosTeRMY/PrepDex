@@ -7,6 +7,7 @@ export interface Settings {
   enabled: boolean; // surveillance active (false = pause)
   tiers: string[];
   notifications: boolean;
+  autoLinkAlts: boolean; // alts bien prouvés liés tout seuls (library/alts.ts)
 }
 
 // Écrit par le service worker, lu par le popup.
@@ -21,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enabled: false, // offline à l'installation : l'utilisateur choisit ses tiers puis passe en online
   tiers: [],
   notifications: true,
+  autoLinkAlts: true,
 };
 
 export async function getSettings(): Promise<Settings> {

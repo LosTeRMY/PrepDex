@@ -20,8 +20,10 @@ import {
 import { fetchReplay, ReplayGoneError } from "../lib/replay";
 import { TEAMS_VERSION } from "../lib/team";
 import type { Match, Player, PlayerGroup } from "../lib/types";
+import { playerKey, type AltFinding } from "./alts";
 import { eventsOf } from "./data";
 import { addExpired, expiredReplays } from "./expired";
+import { refuseAlt } from "./pairingStore";
 
 // Met des matchs à la corbeille (date) ou les restaure (null).
 export async function setDeleted(
@@ -57,7 +59,7 @@ type AddResult = {
 };
 
 // Nom d'événement saisi -> orthographe déjà utilisée si elle existe (casse ignorée), null si vide.
-async function resolveEvent(text: string): Promise<string | null> {
+export async function resolveEvent(text: string): Promise<string | null> {
   const t = text.trim();
   if (!t) return null;
   const known = eventsOf((await allMatches()) as Match[]);
@@ -285,23 +287,25 @@ export async function setMatchesEvent(
 
 // ---------- regroupements de comptes ----------
 // Un joueur seul (non regroupé) devient un regroupement dès qu'on le renomme ou qu'on lui lie un compte.
-const groupFor = (p: Player): PlayerGroup =>
-  p.grouped
-    ? { id: p.id, name: p.name, accounts: [...p.accounts] }
-    : {
-        id: `g-${crypto.randomUUID()}`,
-        name: p.name,
-        accounts: [...p.accounts],
-      };
+// Ses comptes liés automatiquement n'y sont pas écrits (ils restent « auto »), sauf s'il n'en a pas d'autre.
+const groupFor = (p: Player): PlayerGroup => {
+  const own = p.accounts.filter((a) => !p.auto?.includes(a));
+  return {
+    id: p.grouped ? p.id : `g-${crypto.randomUUID()}`,
+    name: p.name,
+    accounts: own.length ? own : [...p.accounts],
+  };
+};
 
-// Renomme le joueur. Renvoie un message d'erreur, ou null si c'est fait.
+// Renomme le joueur. Renvoie un message d'erreur, ou null si c'est fait. Tous ses comptes sont alors
+// enregistrés : les liens automatiques suivent le nom du joueur dans les threads, perdu ici.
 export async function renamePlayer(
   p: Player,
   name: string,
 ): Promise<string | null> {
   const clean = name.trim();
   if (!clean) return "The name cannot be empty.";
-  await putGroup({ ...groupFor(p), name: clean });
+  await putGroup({ ...groupFor(p), name: clean, accounts: [...p.accounts] });
   await libraryChanged();
   return null;
 }
@@ -320,12 +324,47 @@ export async function linkToPlayer(
   await libraryChanged();
 }
 
-// Retire un compte du regroupement ; s'il ne reste qu'un compte (ou aucun), le regroupement est supprimé :
+// Lie un alt suggéré à son joueur, créé sous son nom Smogon s'il n'est pas dans la bibliothèque.
+// Renvoie un compte du joueur obtenu, pour ouvrir sa page.
+export async function linkAlt(
+  f: AltFinding,
+  players: Player[],
+): Promise<string> {
+  const source = players.find((p) => p.accounts.includes(f.account));
+  const target = players.find((p) => playerKey(p) === f.player);
+  if (source && target) {
+    await linkToPlayer(source, target);
+    return target.accounts[0];
+  }
+  await putGroup({
+    id: `g-${crypto.randomUUID()}`,
+    name: f.playerName,
+    accounts: source?.accounts ?? [f.account],
+  });
+  if (source?.grouped) await deleteGroup(source.id);
+  await libraryChanged();
+  return f.account;
+}
+
+// « Not the same player » : l'alt n'est plus jamais proposé pour ce joueur.
+export async function refuseSuggestion(
+  f: AltFinding,
+  players: Player[],
+): Promise<void> {
+  const target = players.find((p) => playerKey(p) === f.player);
+  await refuseAlt(f.account, [f.player, ...(target?.accounts ?? [])]);
+}
+
+// Retire un compte du regroupement, et retient le refus : il ne sera ni relié ni proposé à ce joueur. S'il ne
+// reste qu'un compte (ou aucun), le regroupement est supprimé :
 // ce compte redevient un joueur normal, sous son propre pseudo (jamais deux joueurs du même nom).
 export async function unlinkAccount(p: Player, account: string): Promise<void> {
-  if (!p.grouped) return;
-  const accounts = p.accounts.filter((a) => a !== account);
-  if (accounts.length > 1) await putGroup({ id: p.id, name: p.name, accounts });
+  const rest = p.accounts.filter((a) => a !== account);
+  await refuseAlt(account, [playerKey(p), ...rest]);
+  if (!p.grouped || p.auto?.includes(account)) return; // lien automatique : le refus suffit
+  const accounts = rest.filter((a) => !p.auto?.includes(a));
+  if (accounts.length && rest.length > 1)
+    await putGroup({ id: p.id, name: p.name, accounts });
   else await deleteGroup(p.id);
   await libraryChanged();
 }

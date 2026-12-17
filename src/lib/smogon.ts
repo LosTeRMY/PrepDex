@@ -1,6 +1,7 @@
 // Lecture d'un topic du forum Smogon : titre, nombre de pages et liens de replay postés dedans.
 // Les pages se lisent sans compte (on envoie quand même les cookies du navigateur, au cas où).
 
+import { pairingsOf, parsePosts, type Pairing } from "./pairings";
 import { replayIdFromInput } from "./protocol";
 
 export const SMOGON_BASE = "https://www.smogon.com";
@@ -78,6 +79,7 @@ export interface ThreadReplays {
   title: string;
   pages: number;
   replayIds: string[];
+  pairings: Pairing[]; // qui joue contre qui, pour les replays où le thread le dit
 }
 
 // Smogon affiche parfois « Checking your browser… » au lieu de la page : la vérification se fait
@@ -114,13 +116,17 @@ export async function fetchThreadReplays(
   threadUrl = threadUrlFromInput(res.url) ?? threadUrl;
   const first = parseThreadPage(res.html, threadUrl);
   const ids = new Set(first.replayIds);
+  const posts = parsePosts(res.html);
   for (let p = 2; p <= first.lastPage; p++) {
     onProgress(p, first.lastPage);
-    const page = parseThreadPage(
-      await fetchPage(`${threadUrl}page-${p}`),
-      threadUrl,
-    );
-    page.replayIds.forEach((id) => ids.add(id));
+    const html = await fetchPage(`${threadUrl}page-${p}`);
+    parseThreadPage(html, threadUrl).replayIds.forEach((id) => ids.add(id));
+    posts.push(...parsePosts(html));
   }
-  return { title: first.title, pages: first.lastPage, replayIds: [...ids] };
+  return {
+    title: first.title,
+    pages: first.lastPage,
+    replayIds: [...ids],
+    pairings: pairingsOf(posts),
+  };
 }

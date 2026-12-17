@@ -19,6 +19,7 @@ import {
   type AddReport,
 } from "./actions";
 import { formatsOf } from "../lib/smogon-forums";
+import { savePairings } from "./pairingStore";
 import { CheckIcon, CloseIcon, InfoIcon, PlusIcon } from "./icons";
 
 // Au-delà, un message explique que le téléchargement est volontairement lent
@@ -102,6 +103,7 @@ export default function AddReplayDialog({
         setProgress(`Reading page ${page}/${pages}…`),
       );
       setThread(t);
+      await savePairings(new Map([[threadUrl!, t.pairings]])); // pour reconnaître les alts
     });
 
   // 500+ replays : confirmation d'abord (téléchargement volontairement lent)

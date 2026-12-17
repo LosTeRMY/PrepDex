@@ -30,6 +30,9 @@ export interface PlayerGroup {
   id: string; // "g-<uuid>"
   name: string;
   accounts: string[]; // pseudos normalisés ; un compte n'appartient qu'à un regroupement
+  // Ajoutés en mémoire par withAutoLinks (library/alts.ts), jamais enregistrés dans la base :
+  auto?: string[]; // ceux de accounts qui sont liés automatiquement
+  virtual?: boolean; // regroupement qui n'existe que par ses liens automatiques (id = un de ses comptes)
 }
 
 // Un joueur, agrégé à partir des matchs (et des regroupements).
@@ -37,7 +40,8 @@ export interface Player {
   id: string; // pseudo normalisé, ou id du regroupement
   name: string; // nom du regroupement, sinon dernier pseudo vu
   accounts: string[]; // pseudos normalisés du joueur
-  grouped: boolean; // true si id est celui d'un regroupement
+  grouped: boolean; // true si id est celui d'un regroupement enregistré
+  auto?: string[]; // comptes liés automatiquement (alts détectés)
   count: number;
   w: number;
   l: number;

@@ -77,6 +77,30 @@ it("reconnaît le format sur tous les serveurs, ignore les liens d'exemple", () 
 
 describe("fetchThreadReplays", () => {
   afterEach(() => vi.unstubAllGlobals());
+  it("pairing en page 1, replay posté par le joueur en page 2", async () => {
+    const post = (author: string, body: string) =>
+      `<article class="message js-post"><a class="username">${author}</a><div class="bbWrapper">${body}</div>`;
+    vi.stubGlobal("fetch", async (url: string) => ({
+      ok: true,
+      url: URL_,
+      text: async () =>
+        url.includes("page-2")
+          ? post(
+              "Janik",
+              '<a href="https://replay.pokemonshowdown.com/smogtours-gen4ou-7">win</a>',
+            )
+          : '<a href="/forums/threads/dpp-ou-last-chance-finals.3792004/page-2">2</a>' +
+            post("Host", "Emeral vs Janik"),
+    }));
+    expect((await fetchThreadReplays(URL_)).pairings).toEqual([
+      {
+        replayId: "smogtours-gen4ou-7",
+        a: "Emeral",
+        b: "Janik",
+        fromAuthor: true,
+      },
+    ]);
+  });
   it("lien sans nom redirigé : lit toutes les pages sous l'adresse finale", async () => {
     const page = (n: number) =>
       `<a href="/forums/threads/dpp-ou-last-chance-finals.3792004/page-2">2</a>
@@ -92,6 +116,7 @@ describe("fetchThreadReplays", () => {
     );
     expect(r.pages).toBe(2);
     expect(r.replayIds).toEqual(["smogtours-gen4ou-1", "smogtours-gen4ou-2"]);
+    expect(r.pairings).toEqual([]);
     expect(fetchMock).toHaveBeenLastCalledWith(
       `${URL_}page-2`,
       expect.anything(),

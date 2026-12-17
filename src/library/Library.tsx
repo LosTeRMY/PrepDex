@@ -12,6 +12,7 @@ import {
   type PlayerSort,
 } from "./data";
 import { ensureAvatars } from "./actions";
+import { useAlts } from "./useAlts";
 import { useMatches } from "./useMatches";
 import { useLibraryWindowSize } from "./useLibraryWindowSize";
 import Sidebar from "./Sidebar";
@@ -37,7 +38,9 @@ const previousVisit: Promise<number | null> = chrome.storage.local
 
 export default function Library() {
   useLibraryWindowSize();
-  const { matches, trash, groups } = useMatches();
+  const { matches, trash, groups: savedGroups } = useMatches();
+  // Regroupements de l'utilisateur, plus les alts liés automatiquement
+  const { alts, groups } = useAlts(matches, savedGroups);
 
   // État de la vue
   // Joueur sélectionné : id d'un joueur ou d'un de ses comptes, null = tous.
@@ -234,12 +237,17 @@ export default function Library() {
             <Settings
               matches={matches}
               players={players}
+              autoLinked={alts.toLink.length}
               onSelectPlayer={selectPlayer}
             />
           ) : (
             <MatchPanel
               hidden={!!replay}
               onOpen={setReplay}
+              onOpenRoom={(roomid) =>
+                setReplay(matches.find((m) => m.roomid === roomid) ?? null)
+              }
+              alts={alts}
               tierCounts={tierCounts}
               onAdd={() => setAdding(true)}
               view={view}

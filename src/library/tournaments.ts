@@ -25,6 +25,9 @@ import {
   type ForumThread,
 } from "../lib/smogon-forums";
 
+import type { Pairing } from "../lib/pairings";
+import { savePairings } from "./pairingStore";
+
 const KEY = "smogonThreads";
 const PARALLEL = 3; // topics ouverts en même temps
 const MAX_PAGES = 40; // garde-fou par source
@@ -143,6 +146,16 @@ async function mergeSeed(cache: Cache, coverage: Coverage): Promise<void> {
     [SEEDED]: seed.asOf,
   });
 }
+
+// Topics de semaine à lire en plus du topic « Replays » : ceux du moment (message depuis moins de 14 jours),
+// sans attendre que l'organisateur y recopie les replays, et ceux déjà lus (gratuits, gardés en mémoire).
+export const ACTIVE = 14 * DAY;
+export const weekThreads = <
+  T extends { lastPostAt: number; replayIds?: string[] },
+>(
+  others: T[],
+  now: number,
+): T[] => others.filter((t) => t.replayIds || now - t.lastPostAt < ACTIVE);
 
 export interface FoundThread {
   thread: CachedThread;
@@ -325,6 +338,13 @@ export async function scanTournaments(
   let done = 0;
   let failed = 0;
   let unsaved = 0;
+  const pairings = new Map<string, Pairing[]>(); // lus, pas encore enregistrés
+  const save = async () => {
+    const read = new Map(pairings);
+    pairings.clear();
+    await savePairings(read);
+    await saveCache(cache);
+  };
   const read = async (todo: CachedThread[], what: string) => {
     let n = 0;
     const queue = [...todo];
@@ -334,6 +354,7 @@ export async function scanTournaments(
         try {
           const r = await fetchThreadReplays(t.url);
           t.replayIds = r.replayIds;
+          pairings.set(t.url, r.pairings);
           t.readReplies = t.replies;
           t.readLastPost = t.lastPostAt;
           done++;
@@ -346,14 +367,14 @@ export async function scanTournaments(
         }
         if (++unsaved >= 10) {
           unsaved = 0;
-          await saveCache(cache);
+          await save();
         }
       }
     };
     try {
       await Promise.all(Array.from({ length: PARALLEL }, worker));
     } finally {
-      await saveCache(cache); // en cas d'arrêt, ce qui a été lu est gardé
+      await save(); // en cas d'arrêt, ce qui a été lu est gardé
     }
   };
   await read(groups.flatMap((g) => g.threads).filter(stale), "Reading threads");
@@ -372,6 +393,16 @@ export async function scanTournaments(
     incomplete.flatMap((g) => g.others).filter(stale),
     "Completing incomplete replay threads",
   );
+
+  // 3c. Tournoi en cours : aussi ses topics de semaine récents
+  const current = groups
+    .filter((g) => !incomplete.includes(g))
+    .flatMap((g) => {
+      const weeks = weekThreads(g.others, Date.now());
+      g.threads.push(...weeks);
+      return weeks;
+    });
+  await read(current.filter(stale), "Reading current weeks");
 
   // 4. Replays du tier, par tournoi ; les tournois sans replay du tier disparaissent
   const formats = formatsOf(opts.tier.toLowerCase());

@@ -439,7 +439,7 @@ const ALIASES: [RegExp, string][] = [
 // Partie « round » du titre, coupée pour garder le nom du tournoi
 const NUM = String.raw`(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)`;
 const ROUND = new RegExp(
-  String.raw`(?:^|\s+|\s*[-–—:|,]\s*)(?:(?:round|week|day)\s*${NUM}|round robin|teams(?=\W*(?:replays|and|&|$))|(?:grand |losers |winners )?finals?|semi-?finals?|semis?|quarter-?finals?|quarters?|finales?|demi-?finales?|quarts? de finale|top \d+|playoffs?|losers|winners|tie-?break(?:er)?s?|replays?|usage|stage|groups?|group stage|qualif(?:iers?|ying)|bracket|swiss|pools?|pairings?|won by|r\d+|w\d+)\b.*$`,
+  String.raw`(?:^|\s+|\s*[-–—:|,]\s*)(?:(?:round|week|day)\s*${NUM}|round robin|teams(?=\W*(?:replays|and|&|$))|(?:grand |losers |winners )?finals?|semi-?finals?|semis?|quarter-?finals?|quarters?|finales?|demi-?finales?|quarts? de finale|semi-?fina(?:is|les)|(?:oitavas|quartas|octavos|cuartos)(?= de final)|(?:(?:\S+|${NUM}[ªa]?)\s+)?rodada|(?:(?:primera|segunda|tercera|cuarta|quinta)\s+)?ronda|top \d+|playoffs?|losers|winners|tie-?break(?:er)?s?|replays?|usage|stage|groups?|group stage|qualif(?:iers?|ying)|bracket|swiss|pools?|pairings?|won by|r\d+|w\d+)\b.*$`,
   "i",
 );
 
@@ -464,7 +464,7 @@ export interface TournamentGroup<T extends ForumThread = ForumThread> {
   name: string; // nom affiché, avec l'année si le nom n'a pas d'édition (« DPP OU Last Chance 2026 »)
   year: number;
   threads: T[];
-  others: T[]; // topics écartés au profit du topic « Replays » (lus seulement s'il paraît incomplet)
+  others: T[]; // topics écartés au profit du topic « Replays » (lus s'il paraît incomplet, ou pendant le tournoi)
 }
 
 const GAP = 120 * 24 * 3600 * 1000; // au-delà, même nom = autre édition (ex. Last Chance d'une autre année)

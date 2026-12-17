@@ -13,7 +13,7 @@ import DebugPanel from "./DebugPanel";
 import RefreshButton from "./RefreshButton";
 import { useEffect, useState } from "react";
 import { allGroups } from "../lib/db";
-import { FOLLOWED_KEY, GOTO_KEY } from "../shared/players";
+import { autoGroups, FOLLOWED_KEY, GOTO_KEY } from "../shared/players";
 import {
   ArrowUpRightIcon,
   BellIcon,
@@ -31,8 +31,10 @@ export default function Popup() {
   // Nombre de joueurs suivis : un joueur regroupé sous plusieurs comptes compte pour un
   const [followedCount, setFollowedCount] = useState(0);
   useEffect(() => {
-    allGroups()
-      .then((groups) => {
+    // Joueurs à liens automatiques d'abord : ils comprennent les comptes liés à la main
+    Promise.all([autoGroups(), allGroups()])
+      .then((lists) => {
+        const groups = lists.flat();
         const left = new Set(followed);
         let n = 0;
         for (const g of groups)

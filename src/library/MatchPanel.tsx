@@ -38,6 +38,7 @@ import {
   RestoreIcon,
   TrashIcon,
 } from "./icons";
+import type { AltResult } from "./alts";
 import MoveToEventDialog from "./MoveToEventDialog";
 import Pager from "./Pager";
 import PlayerAvatar from "./PlayerAvatar";
@@ -92,6 +93,8 @@ interface Props {
   onPage: (n: number) => void;
   onSelectPlayer: (id: string) => void;
   onOpen: (m: Match) => void; // ouvre le replay dans le lecteur
+  onOpenRoom: (roomid: string) => void; // idem, depuis la preuve d'un alt
+  alts: AltResult; // alts détectés
   tierCounts: Record<string, number> | null; // page joueur : matchs par tier (menu Tier)
   hidden: boolean; // lecteur ouvert par-dessus
 }
@@ -317,6 +320,8 @@ export default function MatchPanel(props: Props) {
                       key={player.id}
                       player={player}
                       players={props.players}
+                      alts={props.alts}
+                      onOpenRoom={props.onOpenRoom}
                       onSelectPlayer={props.onSelectPlayer}
                     />
                   </div>

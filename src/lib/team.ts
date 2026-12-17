@@ -36,18 +36,27 @@ const BATTLE_FORM =
 const SAME_AS: Record<string, string> = { "Ogerpon-Teal": "Ogerpon" };
 const baseName = (species: string) => SAME_AS[species] ?? species;
 
-// "Swampert-Mega, L50, M" -> "Swampert"
-const speciesOf = (details: string) =>
-  baseName(details.split(",")[0].trim().replace(BATTLE_FORM, ""));
+// Méga dont la forme de départ n'est pas l'espèce de base : seule Floette-Eternal méga-évolue.
+const MEGA_OF: Record<string, string> = { "Floette-Mega": "Floette-Eternal" };
 
-// Équipes enregistrées avant la correction des noms (SAME_AS) : la fiche en double est
+// "Swampert-Mega, L50, M" -> "Swampert"
+const speciesOf = (details: string) => {
+  const name = details.split(",")[0].trim();
+  return MEGA_OF[name] ?? baseName(name.replace(BATTLE_FORM, ""));
+};
+
+// Équipes enregistrées avant la correction des noms (SAME_AS, MEGA_OF) : la fiche en double est
 // fusionnée dans la bonne (attaques, objet, talent, Téra). Renvoie true si quelque chose a changé.
 export function fixTeams(t: MatchTeams): boolean {
   let changed = false;
   for (const side of [t.p1, t.p2]) {
     if (!side) continue;
+    // « Floette » à côté de Floette-Eternal : la même, revenue en jeu après sa méga-évolution
+    const eternal = side.pokemon.some((p) => p.species === "Floette-Eternal");
+    const fixed = (species: string) =>
+      eternal && species === "Floette" ? "Floette-Eternal" : baseName(species);
     for (const p of [...side.pokemon]) {
-      const name = baseName(p.species);
+      const name = fixed(p.species);
       if (name === p.species) continue;
       changed = true;
       const target = side.pokemon.find((x) => x.species === name);
@@ -62,7 +71,7 @@ export function fixTeams(t: MatchTeams): boolean {
       target.tera ??= p.tera;
       side.pokemon.splice(side.pokemon.indexOf(p), 1);
     }
-    side.leads = side.leads.map(baseName);
+    side.leads = side.leads.map(fixed);
   }
   return changed;
 }
